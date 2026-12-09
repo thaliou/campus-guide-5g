@@ -1,0 +1,6 @@
+.env
+node_modules/
+dist/
+target/
+campus-guide-images.tar
+deploy/5g/campus.json

@@ -1,0 +1,9 @@
+# Développement : publie la base et la gateway sur la machine, pour « npm run dev » ou un service lancé depuis l'IDE.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build postgres campus-service navigation-service gateway
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+  gateway:
+    ports:
+      - "8080:8080"

@@ -1,0 +1,16 @@
+/* Trajet (voir ItineraireFleche.ts) : rien n'y est cliquable */
+.leaflet-itineraire-trait-pane,
+.leaflet-itineraire-fleches-pane { pointer-events: none; }
+
+/* Pointillés qui défilent vers l'arrivée : un pas (14 px) par cycle */
+.itineraire-pointilles { animation: itineraire-defiler 0.9s linear infinite; }
+@keyframes itineraire-defiler { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) {
+  .itineraire-pointilles { animation: none; }
+}
+
+.itineraire-chevron { background: none; border: 0; pointer-events: none; }
+.itineraire-chevron svg { display: block; overflow: visible; }
+.itineraire-chevron path {
+  fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}

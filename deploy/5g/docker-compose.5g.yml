@@ -1,0 +1,36 @@
+# Surcouche 5G : la même plateforme, mais le site est publié sur le réseau de données (N6) du cœur 5G OAI.
+#
+# Prérequis : le cœur 5G de la formation tourne déjà (il crée le réseau Docker « oaiworkshop »).
+# Lancement, depuis la racine du projet :
+#   docker compose -f docker-compose.yml -f deploy/5g/docker-compose.5g.yml up -d --build
+#
+# Chemin d'une requête :
+#   téléphone/UE (10.0.x.x) -> gNB -> UPF (192.168.70.134) -> frontend (192.168.70.140) -> gateway -> services
+# Seul le frontend rejoint le réseau 5G ; gateway, services et base restent sur le réseau interne.
+#
+# L'outil d'administration n'existe pas dans ce mode (il ne doit jamais être joignable depuis le réseau des visiteurs) :
+# profil Spring 5g (campus-service : /api/admin/** -> 404), nginx (/api/admin/ -> 404), interface construite sans /admin.
+# Configurer les sites avant, sur le déploiement ordinaire, puis copier la base (ou publier les mêmes sites).
+services:
+  campus-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: 5g
+
+  frontend:
+    build:
+      args:
+        RESEAU: "5g"
+        ADMIN: "false"
+    cap_add:
+      - NET_ADMIN
+    # Comme oai-ext-dn : les réponses vers les UE (10.0.0.0/16) repartent par l'UPF
+    entrypoint: ["/bin/sh", "-c", "ip route add 10.0.0.0/16 via 192.168.70.134; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    networks:
+      interne:
+      public_net:
+        ipv4_address: 192.168.70.140
+
+networks:
+  public_net:
+    external: true
+    name: oaiworkshop

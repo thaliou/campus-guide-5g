@@ -1,0 +1,5 @@
+# Profil 5g (SPRING_PROFILES_ACTIVE=5g) : le site est publié sur le réseau des visiteurs.
+# L'outil d'administration n'existe pas dans ce mode : /api/admin/** répond 404.
+campus:
+  admin:
+    actif: false

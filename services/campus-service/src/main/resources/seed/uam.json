@@ -1,0 +1,1710 @@
+{
+ "carte": {
+  "image": "img/plan_uam.svg",
+  "largeur": 1446,
+  "hauteur": 2145,
+  "metresParPixel": 0.654,
+  "vitesseMarcheKmh": 4.5,
+  "source": "© OpenStreetMap contributors (ODbL)"
+ },
+ "departs": [
+  {
+   "id": "entree-sud",
+   "nom": "Entrée sud",
+   "noeud": "n120"
+  },
+  {
+   "id": "entree-ouest",
+   "nom": "Entrée ouest (côté stade)",
+   "noeud": "n8"
+  },
+  {
+   "id": "portail",
+   "nom": "Portail du bloc pédagogique",
+   "noeud": "n47"
+  }
+ ],
+ "lieux": [
+  {
+   "id": "b1",
+   "nom": "Bâtiment 1",
+   "categorie": "À compléter",
+   "noeud": "n148",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b2",
+   "nom": "Bâtiment 2",
+   "categorie": "À compléter",
+   "noeud": "porte_B2",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b3",
+   "nom": "Bâtiment 3",
+   "categorie": "À compléter",
+   "noeud": "porte_B3",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b4",
+   "nom": "Bâtiment 4",
+   "categorie": "À compléter",
+   "noeud": "porte_B4",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b5",
+   "nom": "Bâtiment 5",
+   "categorie": "À compléter",
+   "noeud": "porte_B5",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b6",
+   "nom": "Bâtiment 6",
+   "categorie": "À compléter",
+   "noeud": "porte_B6",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b7",
+   "nom": "Bâtiment 7",
+   "categorie": "À compléter",
+   "noeud": "porte_B7",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b8",
+   "nom": "Bâtiment 8",
+   "categorie": "À compléter",
+   "noeud": "n147",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b9",
+   "nom": "Bâtiment 9",
+   "categorie": "À compléter",
+   "noeud": "n145",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b10",
+   "nom": "Bâtiment 10",
+   "categorie": "À compléter",
+   "noeud": "porte_B10",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter. Emplacement approximatif (caché sur la capture)."
+  },
+  {
+   "id": "b11",
+   "nom": "Bâtiment 11",
+   "categorie": "À compléter",
+   "noeud": "porte_B11",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter. Emplacement approximatif (caché sur la capture)."
+  },
+  {
+   "id": "b12",
+   "nom": "Bâtiment 12",
+   "categorie": "À compléter",
+   "noeud": "porte_B12",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b13",
+   "nom": "Bâtiment 13",
+   "categorie": "À compléter",
+   "noeud": "porte_B13",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b14",
+   "nom": "Bâtiment 14",
+   "categorie": "À compléter",
+   "noeud": "porte_B14",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b15",
+   "nom": "Bâtiment 15",
+   "categorie": "À compléter",
+   "noeud": "porte_B15",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b16",
+   "nom": "Bâtiment 16",
+   "categorie": "À compléter",
+   "noeud": "n3",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b17",
+   "nom": "Bâtiment 17",
+   "categorie": "À compléter",
+   "noeud": "porte_B17",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b18",
+   "nom": "Bâtiment 18",
+   "categorie": "À compléter",
+   "noeud": "porte_B18",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b19",
+   "nom": "Bâtiment 19",
+   "categorie": "À compléter",
+   "noeud": "porte_B19",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b20",
+   "nom": "Bâtiment 20",
+   "categorie": "À compléter",
+   "noeud": "porte_B20",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b21",
+   "nom": "Bâtiment 21",
+   "categorie": "À compléter",
+   "noeud": "porte_B21",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b22",
+   "nom": "Bâtiment 22",
+   "categorie": "À compléter",
+   "noeud": "porte_B22",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b23",
+   "nom": "Bâtiment 23",
+   "categorie": "À compléter",
+   "noeud": "porte_B23",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b24",
+   "nom": "Bâtiment 24",
+   "categorie": "À compléter",
+   "noeud": "porte_B24",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b25",
+   "nom": "Bâtiment 25",
+   "categorie": "À compléter",
+   "noeud": "porte_B25",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b26",
+   "nom": "Bâtiment 26",
+   "categorie": "À compléter",
+   "noeud": "porte_B26",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b27",
+   "nom": "Bâtiment 27",
+   "categorie": "À compléter",
+   "noeud": "porte_B27",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b28",
+   "nom": "Bâtiment 28",
+   "categorie": "À compléter",
+   "noeud": "porte_B28",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b29",
+   "nom": "Bâtiment 29",
+   "categorie": "À compléter",
+   "noeud": "porte_B29",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  },
+  {
+   "id": "b30",
+   "nom": "Bâtiment 30",
+   "categorie": "À compléter",
+   "noeud": "n96",
+   "photo": "img/photo-absente.svg",
+   "description": "Nom et description à compléter."
+  }
+ ],
+ "noeuds": {
+  "n1": {
+   "xy": [
+    761,
+    657
+   ]
+  },
+  "n2": {
+   "xy": [
+    818,
+    805
+   ]
+  },
+  "n3": {
+   "xy": [
+    821,
+    850
+   ],
+   "nom": "Devant Bâtiment 16"
+  },
+  "n4": {
+   "xy": [
+    817,
+    871
+   ]
+  },
+  "n5": {
+   "xy": [
+    862,
+    993
+   ]
+  },
+  "n6": {
+   "xy": [
+    0,
+    721
+   ]
+  },
+  "n7": {
+   "xy": [
+    15,
+    750
+   ]
+  },
+  "n8": {
+   "xy": [
+    171,
+    1241
+   ],
+   "nom": "Entrée ouest (côté stade)"
+  },
+  "n9": {
+   "xy": [
+    365,
+    1017
+   ]
+  },
+  "n10": {
+   "xy": [
+    373,
+    1025
+   ]
+  },
+  "n11": {
+   "xy": [
+    379,
+    1024
+   ]
+  },
+  "n12": {
+   "xy": [
+    492,
+    992
+   ]
+  },
+  "n13": {
+   "xy": [
+    505,
+    984
+   ]
+  },
+  "n14": {
+   "xy": [
+    208,
+    1147
+   ]
+  },
+  "n15": {
+   "xy": [
+    387,
+    1088
+   ]
+  },
+  "n16": {
+   "xy": [
+    597,
+    954
+   ]
+  },
+  "n17": {
+   "xy": [
+    577,
+    965
+   ]
+  },
+  "n18": {
+   "xy": [
+    732,
+    904
+   ]
+  },
+  "n21": {
+   "xy": [
+    290,
+    1582
+   ]
+  },
+  "n22": {
+   "xy": [
+    339,
+    1562
+   ]
+  },
+  "n23": {
+   "xy": [
+    343,
+    1556
+   ]
+  },
+  "n24": {
+   "xy": [
+    663,
+    689
+   ]
+  },
+  "n25": {
+   "xy": [
+    623,
+    701
+   ]
+  },
+  "n26": {
+   "xy": [
+    446,
+    1272
+   ]
+  },
+  "n27": {
+   "xy": [
+    390,
+    1317
+   ]
+  },
+  "n28": {
+   "xy": [
+    329,
+    1383
+   ]
+  },
+  "n29": {
+   "xy": [
+    311,
+    1409
+   ]
+  },
+  "n30": {
+   "xy": [
+    307,
+    1439
+   ]
+  },
+  "n31": {
+   "xy": [
+    428,
+    1690
+   ]
+  },
+  "n32": {
+   "xy": [
+    432,
+    1696
+   ]
+  },
+  "n33": {
+   "xy": [
+    470,
+    1708
+   ]
+  },
+  "n34": {
+   "xy": [
+    516,
+    1712
+   ]
+  },
+  "n35": {
+   "xy": [
+    721,
+    1652
+   ]
+  },
+  "n36": {
+   "xy": [
+    745,
+    1636
+   ]
+  },
+  "n37": {
+   "xy": [
+    755,
+    1621
+   ]
+  },
+  "n38": {
+   "xy": [
+    764,
+    1589
+   ]
+  },
+  "n39": {
+   "xy": [
+    827,
+    1274
+   ]
+  },
+  "n40": {
+   "xy": [
+    821,
+    1241
+   ]
+  },
+  "n41": {
+   "xy": [
+    776,
+    1110
+   ]
+  },
+  "n42": {
+   "xy": [
+    759,
+    1088
+   ]
+  },
+  "n43": {
+   "xy": [
+    746,
+    1082
+   ]
+  },
+  "n44": {
+   "xy": [
+    717,
+    1085
+   ]
+  },
+  "n45": {
+   "xy": [
+    430,
+    1177
+   ]
+  },
+  "n46": {
+   "xy": [
+    424,
+    1185
+   ]
+  },
+  "n47": {
+   "xy": [
+    424,
+    1202
+   ],
+   "nom": "Portail du bloc pédagogique"
+  },
+  "n48": {
+   "xy": [
+    430,
+    2142
+   ]
+  },
+  "n49": {
+   "xy": [
+    657,
+    2135
+   ]
+  },
+  "n50": {
+   "xy": [
+    693,
+    2132
+   ]
+  },
+  "n51": {
+   "xy": [
+    701,
+    2121
+   ]
+  },
+  "n54": {
+   "xy": [
+    567,
+    1640
+   ]
+  },
+  "n55": {
+   "xy": [
+    493,
+    1413
+   ]
+  },
+  "n56": {
+   "xy": [
+    342,
+    946
+   ]
+  },
+  "n57": {
+   "xy": [
+    300,
+    800
+   ]
+  },
+  "n61": {
+   "xy": [
+    431,
+    2035
+   ]
+  },
+  "n90": {
+   "xy": [
+    248,
+    635
+   ]
+  },
+  "n91": {
+   "xy": [
+    492,
+    743
+   ]
+  },
+  "n92": {
+   "xy": [
+    464,
+    748
+   ]
+  },
+  "n93": {
+   "xy": [
+    462,
+    756
+   ]
+  },
+  "n94": {
+   "xy": [
+    181,
+    1275
+   ]
+  },
+  "n95": {
+   "xy": [
+    165,
+    1279
+   ]
+  },
+  "n96": {
+   "xy": [
+    579,
+    1640
+   ],
+   "nom": "Devant Bâtiment 30"
+  },
+  "n97": {
+   "xy": [
+    716,
+    1596
+   ]
+  },
+  "n98": {
+   "xy": [
+    730,
+    1517
+   ]
+  },
+  "n99": {
+   "xy": [
+    712,
+    1456
+   ]
+  },
+  "n100": {
+   "xy": [
+    703,
+    1442
+   ]
+  },
+  "n101": {
+   "xy": [
+    692,
+    1439
+   ]
+  },
+  "n102": {
+   "xy": [
+    509,
+    521
+   ]
+  },
+  "n103": {
+   "xy": [
+    544,
+    635
+   ]
+  },
+  "n104": {
+   "xy": [
+    550,
+    642
+   ]
+  },
+  "n105": {
+   "xy": [
+    186,
+    1074
+   ]
+  },
+  "n106": {
+   "xy": [
+    601,
+    694
+   ]
+  },
+  "n107": {
+   "xy": [
+    543,
+    507
+   ]
+  },
+  "n108": {
+   "xy": [
+    157,
+    1249
+   ]
+  },
+  "n109": {
+   "xy": [
+    168,
+    1247
+   ]
+  },
+  "n110": {
+   "xy": [
+    432,
+    1685
+   ]
+  },
+  "n111": {
+   "xy": [
+    554,
+    1648
+   ]
+  },
+  "n112": {
+   "xy": [
+    414,
+    1687
+   ]
+  },
+  "n113": {
+   "xy": [
+    377,
+    1634
+   ]
+  },
+  "n114": {
+   "xy": [
+    368,
+    1617
+   ]
+  },
+  "n115": {
+   "xy": [
+    356,
+    1564
+   ]
+  },
+  "n116": {
+   "xy": [
+    352,
+    1558
+   ]
+  },
+  "n117": {
+   "xy": [
+    163,
+    1000
+   ]
+  },
+  "n118": {
+   "xy": [
+    771,
+    2118
+   ]
+  },
+  "n119": {
+   "xy": [
+    780,
+    2053
+   ]
+  },
+  "n120": {
+   "xy": [
+    786,
+    2048
+   ],
+   "nom": "Entrée sud"
+  },
+  "n121": {
+   "xy": [
+    433,
+    760
+   ]
+  },
+  "n122": {
+   "xy": [
+    728,
+    910
+   ]
+  },
+  "n123": {
+   "xy": [
+    692,
+    928
+   ]
+  },
+  "n124": {
+   "xy": [
+    609,
+    954
+   ]
+  },
+  "n125": {
+   "xy": [
+    580,
+    888
+   ]
+  },
+  "n126": {
+   "xy": [
+    446,
+    792
+   ]
+  },
+  "n127": {
+   "xy": [
+    446,
+    772
+   ]
+  },
+  "n128": {
+   "xy": [
+    465,
+    2112
+   ]
+  },
+  "n129": {
+   "xy": [
+    452,
+    2100
+   ]
+  },
+  "n132": {
+   "xy": [
+    778,
+    2139
+   ]
+  },
+  "n133": {
+   "xy": [
+    785,
+    2142
+   ]
+  },
+  "n134": {
+   "xy": [
+    408,
+    1149
+   ]
+  },
+  "n135": {
+   "xy": [
+    408,
+    1160
+   ]
+  },
+  "n136": {
+   "xy": [
+    402,
+    1169
+   ]
+  },
+  "n137": {
+   "xy": [
+    215,
+    1224
+   ]
+  },
+  "n138": {
+   "xy": [
+    203,
+    1224
+   ]
+  },
+  "n139": {
+   "xy": [
+    201,
+    1229
+   ]
+  },
+  "n141": {
+   "xy": [
+    687,
+    2113
+   ]
+  },
+  "n142": {
+   "xy": [
+    196,
+    1182
+   ]
+  },
+  "n143": {
+   "xy": [
+    196,
+    1202
+   ]
+  },
+  "n144": {
+   "xy": [
+    479,
+    893
+   ]
+  },
+  "n145": {
+   "xy": [
+    470,
+    882
+   ],
+   "nom": "Devant Bâtiment 9"
+  },
+  "n146": {
+   "xy": [
+    352,
+    1555
+   ]
+  },
+  "n147": {
+   "xy": [
+    143,
+    941
+   ],
+   "nom": "Devant Bâtiment 8"
+  },
+  "n148": {
+   "xy": [
+    695,
+    425
+   ],
+   "nom": "Devant Bâtiment 1"
+  },
+  "n149": {
+   "xy": [
+    574,
+    719
+   ]
+  },
+  "porte_B2": {
+   "xy": [
+    568,
+    589
+   ],
+   "nom": "Devant Bâtiment 2"
+  },
+  "porte_B3": {
+   "xy": [
+    738,
+    575
+   ],
+   "nom": "Devant Bâtiment 3"
+  },
+  "porte_B4": {
+   "xy": [
+    768,
+    676
+   ],
+   "nom": "Devant Bâtiment 4"
+  },
+  "porte_B5": {
+   "xy": [
+    423,
+    763
+   ],
+   "nom": "Devant Bâtiment 5"
+  },
+  "porte_B6": {
+   "xy": [
+    759,
+    650
+   ],
+   "nom": "Devant Bâtiment 6"
+  },
+  "porte_B7": {
+   "xy": [
+    792,
+    739
+   ],
+   "nom": "Devant Bâtiment 7"
+  },
+  "porte_B10": {
+   "xy": [
+    469,
+    862
+   ],
+   "nom": "Devant Bâtiment 10"
+  },
+  "porte_B11": {
+   "xy": [
+    700,
+    806
+   ],
+   "nom": "Devant Bâtiment 11"
+  },
+  "porte_B12": {
+   "xy": [
+    697,
+    798
+   ],
+   "nom": "Devant Bâtiment 12"
+  },
+  "porte_B13": {
+   "xy": [
+    817,
+    801
+   ],
+   "nom": "Devant Bâtiment 13"
+  },
+  "porte_B14": {
+   "xy": [
+    820,
+    835
+   ],
+   "nom": "Devant Bâtiment 14"
+  },
+  "porte_B15": {
+   "xy": [
+    841,
+    936
+   ],
+   "nom": "Devant Bâtiment 15"
+  },
+  "porte_B17": {
+   "xy": [
+    819,
+    815
+   ],
+   "nom": "Devant Bâtiment 17"
+  },
+  "porte_B18": {
+   "xy": [
+    858,
+    982
+   ],
+   "nom": "Devant Bâtiment 18"
+  },
+  "porte_B19": {
+   "xy": [
+    197,
+    1111
+   ],
+   "nom": "Devant Bâtiment 19"
+  },
+  "porte_B20": {
+   "xy": [
+    268,
+    1048
+   ],
+   "nom": "Devant Bâtiment 20"
+  },
+  "porte_B21": {
+   "xy": [
+    306,
+    1197
+   ],
+   "nom": "Devant Bâtiment 21"
+  },
+  "porte_B22": {
+   "xy": [
+    794,
+    1162
+   ],
+   "nom": "Devant Bâtiment 22"
+  },
+  "porte_B23": {
+   "xy": [
+    336,
+    1375
+   ],
+   "nom": "Devant Bâtiment 23"
+  },
+  "porte_B24": {
+   "xy": [
+    629,
+    1431
+   ],
+   "nom": "Devant Bâtiment 24"
+  },
+  "porte_B25": {
+   "xy": [
+    418,
+    1488
+   ],
+   "nom": "Devant Bâtiment 25"
+  },
+  "porte_B26": {
+   "xy": [
+    536,
+    1544
+   ],
+   "nom": "Devant Bâtiment 26"
+  },
+  "porte_B27": {
+   "xy": [
+    487,
+    1668
+   ],
+   "nom": "Devant Bâtiment 27"
+  },
+  "porte_B28": {
+   "xy": [
+    658,
+    1435
+   ],
+   "nom": "Devant Bâtiment 28"
+  },
+  "porte_B29": {
+   "xy": [
+    668,
+    1611
+   ],
+   "nom": "Devant Bâtiment 29"
+  }
+ },
+ "aretes": [
+  [
+   "n1",
+   "n24"
+  ],
+  [
+   "n1",
+   "porte_B4"
+  ],
+  [
+   "n1",
+   "porte_B6"
+  ],
+  [
+   "n2",
+   "porte_B13"
+  ],
+  [
+   "n2",
+   "porte_B17"
+  ],
+  [
+   "n3",
+   "n4"
+  ],
+  [
+   "n3",
+   "porte_B14"
+  ],
+  [
+   "n4",
+   "n18"
+  ],
+  [
+   "n4",
+   "porte_B15"
+  ],
+  [
+   "n5",
+   "porte_B18"
+  ],
+  [
+   "n6",
+   "n7"
+  ],
+  [
+   "n7",
+   "n8"
+  ],
+  [
+   "n8",
+   "n94"
+  ],
+  [
+   "n8",
+   "n109"
+  ],
+  [
+   "n8",
+   "n139"
+  ],
+  [
+   "n9",
+   "n10"
+  ],
+  [
+   "n9",
+   "n15"
+  ],
+  [
+   "n9",
+   "n56"
+  ],
+  [
+   "n9",
+   "porte_B20"
+  ],
+  [
+   "n10",
+   "n11"
+  ],
+  [
+   "n11",
+   "n12"
+  ],
+  [
+   "n12",
+   "n13"
+  ],
+  [
+   "n13",
+   "n17"
+  ],
+  [
+   "n13",
+   "n144"
+  ],
+  [
+   "n14",
+   "n15"
+  ],
+  [
+   "n14",
+   "n142"
+  ],
+  [
+   "n14",
+   "porte_B19"
+  ],
+  [
+   "n15",
+   "n134"
+  ],
+  [
+   "n16",
+   "n17"
+  ],
+  [
+   "n16",
+   "n124"
+  ],
+  [
+   "n16",
+   "n125"
+  ],
+  [
+   "n18",
+   "n122"
+  ],
+  [
+   "n18",
+   "porte_B11"
+  ],
+  [
+   "n21",
+   "n22"
+  ],
+  [
+   "n21",
+   "n61"
+  ],
+  [
+   "n21",
+   "n94"
+  ],
+  [
+   "n22",
+   "n23"
+  ],
+  [
+   "n23",
+   "n30"
+  ],
+  [
+   "n23",
+   "n116"
+  ],
+  [
+   "n23",
+   "n146"
+  ],
+  [
+   "n24",
+   "n25"
+  ],
+  [
+   "n24",
+   "porte_B12"
+  ],
+  [
+   "n25",
+   "n149"
+  ],
+  [
+   "n25",
+   "n106"
+  ],
+  [
+   "n26",
+   "n27"
+  ],
+  [
+   "n26",
+   "n47"
+  ],
+  [
+   "n26",
+   "n55"
+  ],
+  [
+   "n27",
+   "porte_B23"
+  ],
+  [
+   "n28",
+   "n29"
+  ],
+  [
+   "n28",
+   "porte_B23"
+  ],
+  [
+   "n29",
+   "n30"
+  ],
+  [
+   "n31",
+   "n32"
+  ],
+  [
+   "n31",
+   "n110"
+  ],
+  [
+   "n31",
+   "n112"
+  ],
+  [
+   "n32",
+   "n33"
+  ],
+  [
+   "n33",
+   "n34"
+  ],
+  [
+   "n34",
+   "n35"
+  ],
+  [
+   "n35",
+   "n36"
+  ],
+  [
+   "n36",
+   "n37"
+  ],
+  [
+   "n37",
+   "n38"
+  ],
+  [
+   "n38",
+   "n39"
+  ],
+  [
+   "n39",
+   "n40"
+  ],
+  [
+   "n40",
+   "porte_B22"
+  ],
+  [
+   "n41",
+   "n42"
+  ],
+  [
+   "n41",
+   "porte_B22"
+  ],
+  [
+   "n42",
+   "n43"
+  ],
+  [
+   "n43",
+   "n44"
+  ],
+  [
+   "n44",
+   "n45"
+  ],
+  [
+   "n45",
+   "n46"
+  ],
+  [
+   "n46",
+   "n47"
+  ],
+  [
+   "n47",
+   "n136"
+  ],
+  [
+   "n48",
+   "n49"
+  ],
+  [
+   "n49",
+   "n50"
+  ],
+  [
+   "n50",
+   "n51"
+  ],
+  [
+   "n51",
+   "n118"
+  ],
+  [
+   "n51",
+   "n141"
+  ],
+  [
+   "n54",
+   "n96"
+  ],
+  [
+   "n54",
+   "n111"
+  ],
+  [
+   "n54",
+   "porte_B26"
+  ],
+  [
+   "n55",
+   "porte_B24"
+  ],
+  [
+   "n55",
+   "porte_B25"
+  ],
+  [
+   "n55",
+   "porte_B26"
+  ],
+  [
+   "n56",
+   "n57"
+  ],
+  [
+   "n56",
+   "n117"
+  ],
+  [
+   "n57",
+   "n90"
+  ],
+  [
+   "n57",
+   "porte_B5"
+  ],
+  [
+   "n61",
+   "n129"
+  ],
+  [
+   "n91",
+   "n92"
+  ],
+  [
+   "n91",
+   "n149"
+  ],
+  [
+   "n92",
+   "n93"
+  ],
+  [
+   "n93",
+   "n121"
+  ],
+  [
+   "n94",
+   "n95"
+  ],
+  [
+   "n96",
+   "porte_B29"
+  ],
+  [
+   "n97",
+   "n98"
+  ],
+  [
+   "n97",
+   "porte_B29"
+  ],
+  [
+   "n98",
+   "n99"
+  ],
+  [
+   "n99",
+   "n100"
+  ],
+  [
+   "n100",
+   "n101"
+  ],
+  [
+   "n101",
+   "porte_B28"
+  ],
+  [
+   "n102",
+   "n103"
+  ],
+  [
+   "n103",
+   "n104"
+  ],
+  [
+   "n104",
+   "n149"
+  ],
+  [
+   "n105",
+   "n117"
+  ],
+  [
+   "n105",
+   "porte_B19"
+  ],
+  [
+   "n105",
+   "porte_B20"
+  ],
+  [
+   "n106",
+   "porte_B2"
+  ],
+  [
+   "n107",
+   "porte_B2"
+  ],
+  [
+   "n108",
+   "n109"
+  ],
+  [
+   "n110",
+   "porte_B27"
+  ],
+  [
+   "n111",
+   "porte_B27"
+  ],
+  [
+   "n112",
+   "n113"
+  ],
+  [
+   "n113",
+   "n114"
+  ],
+  [
+   "n114",
+   "n115"
+  ],
+  [
+   "n115",
+   "n116"
+  ],
+  [
+   "n117",
+   "n147"
+  ],
+  [
+   "n118",
+   "n119"
+  ],
+  [
+   "n118",
+   "n132"
+  ],
+  [
+   "n119",
+   "n120"
+  ],
+  [
+   "n121",
+   "n127"
+  ],
+  [
+   "n121",
+   "porte_B5"
+  ],
+  [
+   "n122",
+   "n123"
+  ],
+  [
+   "n123",
+   "n124"
+  ],
+  [
+   "n125",
+   "n149"
+  ],
+  [
+   "n126",
+   "n127"
+  ],
+  [
+   "n126",
+   "porte_B10"
+  ],
+  [
+   "n128",
+   "n129"
+  ],
+  [
+   "n128",
+   "n141"
+  ],
+  [
+   "n132",
+   "n133"
+  ],
+  [
+   "n134",
+   "n135"
+  ],
+  [
+   "n135",
+   "n136"
+  ],
+  [
+   "n136",
+   "porte_B21"
+  ],
+  [
+   "n137",
+   "n138"
+  ],
+  [
+   "n137",
+   "porte_B21"
+  ],
+  [
+   "n138",
+   "n139"
+  ],
+  [
+   "n138",
+   "n143"
+  ],
+  [
+   "n142",
+   "n143"
+  ],
+  [
+   "n144",
+   "n145"
+  ],
+  [
+   "n144",
+   "porte_B10"
+  ],
+  [
+   "n146",
+   "porte_B25"
+  ],
+  [
+   "n148",
+   "porte_B3"
+  ],
+  [
+   "porte_B3",
+   "porte_B6"
+  ],
+  [
+   "porte_B4",
+   "porte_B7"
+  ],
+  [
+   "porte_B7",
+   "porte_B13"
+  ],
+  [
+   "porte_B11",
+   "porte_B12"
+  ],
+  [
+   "porte_B14",
+   "porte_B17"
+  ],
+  [
+   "porte_B15",
+   "porte_B18"
+  ],
+  [
+   "porte_B24",
+   "porte_B28"
+  ]
+ ]
+}

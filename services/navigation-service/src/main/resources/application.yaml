@@ -1,0 +1,22 @@
+spring:
+  mvc:
+    # Toutes les erreurs (400, 404…) en application/problem+json, avec leur message
+    problemdetails:
+      enabled: true
+  application:
+    name: navigation-service
+
+server:
+  port: ${PORT:8082}
+
+navigation:
+  campus-url: ${CAMPUS_SERVICE_URL:http://localhost:8081}
+  # Graphe d'un site gardé en mémoire. campus-service demande un rechargement à chaque publication
+  # (POST /interne/sites/{id}/recharger) ; cette durée borne le retard si l'appel s'est perdu.
+  cache: ${NAVIGATION_CACHE:60s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

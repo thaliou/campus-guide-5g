@@ -1,0 +1,34 @@
+# Version statique hors ligne sur le réseau 5G : un seul conteneur nginx, sans Java ni base de données.
+# Même interface ; campus.json est lu par le navigateur, qui calcule aussi l'itinéraire.
+# Utile sur une petite machine, ou si les images Java ne peuvent pas être copiées sur le serveur.
+#
+# Lancement, depuis la racine du projet (cœur 5G déjà démarré) :
+#   docker compose -f deploy/5g/docker-compose.statique.yml up -d --build
+#
+# Pour publier les données à jour de la plateforme : exporter GET /api/sites/<site>/export dans
+# deploy/5g/campus.json, puis décommenter le volume ci-dessous (pas besoin de reconstruire).
+name: campus-guide-statique
+
+services:
+  campus-guide:
+    container_name: campus-guide
+    build:
+      context: ../..
+      dockerfile: frontend/Dockerfile
+      args:
+        SOURCE_DONNEES: statique
+        SITE: ${SITE:-ept}          # le site embarqué : SITE=uam docker compose -f … up -d --build
+        RESEAU: "5g"
+    cap_add:
+      - NET_ADMIN
+    entrypoint: ["/bin/sh", "-c", "ip route add 10.0.0.0/16 via 192.168.70.134; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    # volumes:
+    #   - ./campus.json:/usr/share/nginx/html/data/campus.json:ro
+    networks:
+      public_net:
+        ipv4_address: 192.168.70.140
+
+networks:
+  public_net:
+    external: true
+    name: oaiworkshop

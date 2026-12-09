@@ -1,0 +1,70 @@
+# Guide du campus : version microservices (sans 5G).
+#   docker compose up -d --build        puis http://localhost:8088
+# Derrière un cœur 5G : ajouter deploy/5g/docker-compose.5g.yml (voir deploy/5g/README.md).
+name: campus-guide
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campus}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus -d campus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [interne]
+
+  campus-service:
+    build: services/campus-service
+    environment:
+      PORT: 8080
+      CAMPUS_DB_URL: jdbc:postgresql://postgres:5432/campus
+      CAMPUS_DB_USER: campus
+      CAMPUS_DB_PASSWORD: ${POSTGRES_PASSWORD:-campus}
+      CAMPUS_ADMIN_TOKEN: ${CAMPUS_ADMIN_TOKEN:-}
+      # Outil d'administration (http://localhost:8088/#/admin) : voir .env.example
+      CAMPUS_JWT_SECRET: ${CAMPUS_JWT_SECRET:-}
+      CAMPUS_ADMIN_IDENTIFIANT: ${CAMPUS_ADMIN_IDENTIFIANT:-}
+      CAMPUS_ADMIN_MOT_DE_PASSE: ${CAMPUS_ADMIN_MOT_DE_PASSE:-}
+      CAMPUS_NAVIGATION_URL: http://navigation-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [interne]
+
+  navigation-service:
+    build: services/navigation-service
+    environment:
+      PORT: 8080
+      CAMPUS_SERVICE_URL: http://campus-service:8080
+    networks: [interne]
+
+  gateway:
+    build: services/gateway
+    environment:
+      PORT: 8080
+      CAMPUS_SERVICE_URL: http://campus-service:8080
+      NAVIGATION_SERVICE_URL: http://navigation-service:8080
+    networks: [interne]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        SOURCE_DONNEES: api
+    ports:
+      - "${PORT_WEB:-8088}:80"
+    depends_on: [gateway]
+    networks: [interne]
+
+volumes:
+  pgdata:
+
+networks:
+  interne:

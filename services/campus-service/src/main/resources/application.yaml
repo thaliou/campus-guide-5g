@@ -1,0 +1,48 @@
+spring:
+  mvc:
+    # Toutes les erreurs (400, 404…) en application/problem+json, avec leur message
+    problemdetails:
+      enabled: true
+  application:
+    name: campus-service
+  servlet:
+    multipart:
+      # Images téléversées dans l'outil d'administration (plans, photos)
+      max-file-size: 10MB
+      max-request-size: 11MB
+  datasource:
+    url: ${CAMPUS_DB_URL:jdbc:postgresql://localhost:5432/campus}
+    username: ${CAMPUS_DB_USER:campus}
+    password: ${CAMPUS_DB_PASSWORD:campus}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schéma appartient à Flyway (db/migration) : Hibernate se contente de vérifier.
+      ddl-auto: validate
+
+server:
+  port: ${PORT:8081}
+
+campus:
+  # Sites importés au démarrage s'ils sont absents de la base : <identifiant du site>.json au format campus.json.
+  seeds: ${CAMPUS_SEEDS:classpath*:seed/*.json}
+  # Jeton exigé par l'import et le remplacement de sites (en-tête X-Admin-Token). Vide = import désactivé.
+  # Préférer l'outil d'administration ci-dessous, qui passe par un brouillon et garde l'historique.
+  admin-token: ${CAMPUS_ADMIN_TOKEN:}
+  # Outil d'administration (/admin dans l'application, /api/admin/** ici). Désactivé par le profil 5g.
+  admin:
+    actif: ${CAMPUS_ADMIN_ACTIF:true}
+    # Clé de signature des jetons de connexion : 32 caractères au moins, à garder secrète
+    jwt-secret: ${CAMPUS_JWT_SECRET:}
+    duree-jeton: 8h
+    # Premier compte ADMIN, créé seulement si aucun compte n'existe encore
+    identifiant-initial: ${CAMPUS_ADMIN_IDENTIFIANT:}
+    mot-de-passe-initial: ${CAMPUS_ADMIN_MOT_DE_PASSE:}
+    # navigation-service, prévenu à chaque publication pour recharger le graphe du site
+    navigation-url: ${CAMPUS_NAVIGATION_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
