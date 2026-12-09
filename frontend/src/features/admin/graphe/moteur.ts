@@ -16,6 +16,8 @@ export type Operation =
     /** Absent = inchangé ; libellé vide = effacé ; inverser = retourner le sens (de ↔ a). */
     escalier?: boolean; accessibleFauteuil?: boolean; sensUnique?: boolean; libelle?: string; inverser?: boolean
   }
+  /** Porte choisie à la main (un point, ou un point d'une allée), ou retour au rattachement automatique (auto). */
+  | { type: 'porte'; cible: 'lieu' | 'depart'; id: string; noeud?: string; arete?: [string, string]; xy?: Point; auto?: boolean }
 
 /** Le graphe d'un brouillon, sous une forme facile à modifier (Map : l'ordre d'insertion des nœuds est conservé). */
 export interface Plan {
@@ -77,6 +79,7 @@ export function appliquer(p: Plan, operations: Operation[]): string[] {
       case 'supprimer-aretes': repares.push(...supprimerAllees(p, op.aretes)); break
       case 'fusionner-noeuds': fusionnerNoeuds(p, op.garde, op.absorbe); break
       case 'modifier-aretes': modifierAllees(p, op); break
+      case 'porte': choisirPorte(p, { ...op, xy: op.xy ? dansLePlan(p, op.xy) : undefined }); break
       default: throw new ErreurGraphe('Opération inconnue : ' + (op as { type: string }).type)
     }
   }
@@ -193,6 +196,43 @@ export function liberer(p: Plan, noeud: string | undefined) {
   p.aretes.splice(p.aretes.indexOf(e2), 1)
   if (!existe(p, autre1, autre2)) p.aretes.splice(Math.min(place, p.aretes.length), 0, fusion)
   p.noeuds.delete(noeud)
+}
+
+/** Porte choisie à la main (marquée porteManuelle), ou retour au rattachement automatique. Voir Portes.choisir (Java). */
+function choisirPorte(p: Plan, op: Extract<Operation, { type: 'porte' }>) {
+  const lieu = op.cible === 'lieu'
+  if (!lieu && op.cible !== 'depart') throw new ErreurGraphe('Porte : « lieu » ou « depart » attendu.')
+  const liste: (Lieu | Depart)[] = lieu ? p.lieux : p.departs
+  const i = liste.findIndex((x) => x.id === op.id)
+  if (i < 0) throw new ErreurGraphe(`${lieu ? 'Lieu' : 'Départ'} inconnu : ${op.id}`)
+  const ancien = liste[i].noeud
+  let nouveau: string
+  let manuelle: boolean
+  if (op.auto) {
+    const pos = liste[i].xy ?? (ancien && p.noeuds.has(ancien) ? xy(p, ancien) : undefined)
+    if (!pos) throw new ErreurGraphe("Position inconnue : déplacez d'abord le marqueur.")
+    // L'ancienne porte est libérée d'abord : la nouvelle peut reprendre son nom (porte-lieu-<id>)
+    liste[i] = sansPorte(liste[i])
+    liberer(p, ancien)
+    nouveau = rattacher(p, PREFIXE_PORTE + op.cible + '-' + op.id, pos[0], pos[1])
+    manuelle = false
+  } else if (op.noeud != null) {
+    if (!p.noeuds.has(op.noeud)) throw new ErreurGraphe('Point inconnu : ' + op.noeud)
+    nouveau = op.noeud
+    manuelle = true
+  } else if (op.arete && op.xy) {
+    const [u, v] = op.arete
+    const k = p.aretes.findIndex((x) => relie(x, u, v))
+    if (k < 0) throw new ErreurGraphe(`Allée inconnue : ${u} – ${v}`)
+    const e = p.aretes[k]
+    nouveau = surAllee(p, projeter(xy(p, e.de), xy(p, e.a), op.xy[0], op.xy[1], k), PREFIXE_PORTE + op.cible + '-' + op.id)
+    manuelle = true
+  } else {
+    throw new ErreurGraphe('Porte : choisissez un point ou une allée.')
+  }
+  const { porteManuelle: _, ...reste } = liste[i]
+  liste[i] = { ...reste, noeud: nouveau, ...(manuelle && { porteManuelle: true }) }
+  if (ancien && ancien !== nouveau) liberer(p, ancien)
 }
 
 /** Lieux et départs dont la porte a disparu ou n'est plus reliée : rattachés automatiquement. */

@@ -11,6 +11,8 @@ export type Mode =
   | { type: 'tracer' }
   /** Fusion de deux points : d'abord le point gardé, puis le point absorbé. */
   | { type: 'fusionner'; garde?: string; absorbe?: string }
+  /** Choix à la main de la porte d'un lieu ou d'un départ : clic sur un point ou une allée. */
+  | { type: 'choisir-porte'; cible: 'lieu' | 'depart'; id: string }
 
 export type Selection =
   | { type: 'lieu' | 'depart'; id: string }

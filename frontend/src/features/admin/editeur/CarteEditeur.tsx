@@ -79,6 +79,8 @@ export function CarteEditeur() {
       return [Math.min(Math.max(x, 0), carte.largeur), Math.min(Math.max(y, 0), carte.hauteur)]
     }
     const trace = mode.type === 'tracer'
+    const choixPorte = mode.type === 'choisir-porte' ? mode : null
+    const grapheVisible = enAllees || !!choixPorte
     // Pixels du plan correspondant à 10 pixels d'écran (CRS.Simple : 1 pixel du plan = 2^zoom pixels d'écran)
     const tolerance = () => PIXELS_ACCROCHE / Math.pow(2, map.getZoom())
 
@@ -92,16 +94,21 @@ export function CarteEditeur() {
       const { de: a, a: b } = arete
       const na = doc.noeuds[a], nb = doc.noeuds[b]
       if (!na || !nb) continue
-      if (!enAllees) {
+      if (!grapheVisible) {
         L.polyline([ll(na.xy), ll(nb.xy)], { color: '#64748B', weight: 2, opacity: 0.45, interactive: false }).addTo(calque)
         continue
       }
       const choisie = estChoisie(a, b)
       const style = styleAllee(arete)
       if (choisie) L.polyline([ll(na.xy), ll(nb.xy)], { color: '#C77D16', weight: 11, opacity: 0.55, interactive: false }).addTo(calque)
-      L.polyline([ll(na.xy), ll(nb.xy)], { ...style, opacity: 0.9, interactive: mode.type === 'aucun', className: 'admin-allee' })
+      L.polyline([ll(na.xy), ll(nb.xy)], { ...style, opacity: 0.9, interactive: mode.type === 'aucun' || !!choixPorte, className: 'admin-allee' })
         .addTo(calque)
         .on('click', (e: L.LeafletMouseEvent) => {
+          if (choixPorte) {
+            const op = { type: 'porte' as const, cible: choixPorte.cible, id: choixPorte.id, arete: [a, b] as [string, string], xy: dansLePlan(e.latlng) }
+            envoyer([op], 'Porte choisie sur l’allée.').then((ok) => ok && setMode({ type: 'aucun' }))
+            return
+          }
           // Maj+clic : ajouter ou retirer l'allée de la sélection
           if (e.originalEvent.shiftKey && selection?.type === 'aretes') {
             const liste = estChoisie(a, b) ? choisies.filter(([u, v]) => !((u === a && v === b) || (u === b && v === a))) : [...choisies, [a, b] as [string, string]]
@@ -135,7 +142,7 @@ export function CarteEditeur() {
       nettoyages.push(() => legende.remove())
     }
 
-    if (enAllees) {
+    if (grapheVisible) {
       const portes = new Set([...doc.lieux.map((l) => l.noeud), ...doc.departs.map((d) => d.noeud)])
       for (const [id, n] of Object.entries(doc.noeuds)) {
         const fusion = mode.type === 'fusionner' && (mode.garde === id || mode.absorbe === id)
@@ -145,7 +152,10 @@ export function CarteEditeur() {
           icon: iconeNoeud(classes, n.nom), draggable: mode.type === 'aucun', title: n.nom ?? id, zIndexOffset: choisi ? 1000 : 500,
         }).addTo(calque)
         m.on('click', () => {
-          if (mode.type !== 'fusionner') selectionner({ type: 'noeud', id })
+          if (choixPorte) {
+            envoyer([{ type: 'porte', cible: choixPorte.cible, id: choixPorte.id, noeud: id }], 'Porte choisie.')
+              .then((ok) => ok && setMode({ type: 'aucun' }))
+          } else if (mode.type !== 'fusionner') selectionner({ type: 'noeud', id })
           else if (!mode.garde) setMode({ type: 'fusionner', garde: id })
           else if (mode.garde !== id) setMode({ type: 'fusionner', garde: mode.garde, absorbe: id })
         })
@@ -218,7 +228,7 @@ export function CarteEditeur() {
       return nettoyer
     }
 
-    if (mode.type === 'aucun' || mode.type === 'fusionner') return nettoyer
+    if (mode.type === 'aucun' || mode.type === 'fusionner' || choixPorte) return nettoyer
     map.getContainer().classList.add('en-placement')
     const auClic = (e: L.LeafletMouseEvent) => {
       const [x, y] = versPixel(carte, e.latlng)

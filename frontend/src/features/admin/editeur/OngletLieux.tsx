@@ -3,6 +3,7 @@ import type { Lieu } from '../../../shared/donnees/types'
 import { api, type SaisieLieu } from '../api'
 import { Confirmation } from '../Confirmation'
 import { ChampImage } from './ChampImage'
+import { ChoixPorte } from './ChoixPorte'
 import { useEditeur } from './contexte'
 
 /** Les destinations du site : liste, placement sur la carte, fiche. */
@@ -77,6 +78,7 @@ function FicheLieu({ lieu, onFermer }: { lieu?: Lieu; onFermer(): void }) {
       <button type="button" className="lien" onClick={onFermer}>← Tous les lieux</button>
       <h3>{lieu ? lieu.nom : 'Nouveau lieu'}</h3>
       {lieu && <p className="admin-aide">Identifiant : <code>{lieu.id}</code> (dans les adresses, ne change pas). Glissez le marqueur pour le déplacer.</p>}
+      {lieu && <ChoixPorte cible="lieu" id={lieu.id} noeud={lieu.noeud} manuelle={lieu.porteManuelle === true} />}
       <label>Nom<input value={f.nom} onChange={champ('nom')} required maxLength={120} autoFocus={!lieu} /></label>
       <label>Catégorie
         <input value={f.categorie} onChange={champ('categorie')} maxLength={80} list="categories-lieux" placeholder="Administration, Cours, Santé…" />

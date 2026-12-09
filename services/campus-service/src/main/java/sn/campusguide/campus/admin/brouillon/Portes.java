@@ -1,5 +1,9 @@
 package sn.campusguide.campus.admin.brouillon;
 
+import sn.campusguide.campus.admin.DonneeInvalideException;
+import sn.campusguide.campus.admin.IntrouvableException;
+import sn.campusguide.campus.document.CampusDocument;
+
 import java.util.List;
 import java.util.Map;
 
@@ -109,6 +113,54 @@ final class Portes {
             repares.add(d.nom());
         }
         return repares;
+    }
+
+    /**
+     * Porte d'un lieu ou d'un départ choisie à la main : un nœud existant, ou un point d'une allée (coupée à cet endroit).
+     * Elle est marquée « manuelle » et n'est plus recalculée quand le marqueur bouge. {@code auto} : retour au
+     * rattachement automatique à l'allée la plus proche du marqueur.
+     */
+    static void choisir(PlanEditable p, String cible, String id, String noeud, List<String> arete, List<Integer> xy, boolean auto) {
+        boolean lieu = "lieu".equals(cible);
+        if (!lieu && !"depart".equals(cible)) throw new DonneeInvalideException("Porte : « lieu » ou « depart » attendu.");
+        int i = lieu ? indiceDe(p.lieux.stream().map(CampusDocument.Lieu::id).toList(), id, "Lieu")
+                     : indiceDe(p.departs.stream().map(CampusDocument.Depart::id).toList(), id, "Départ");
+        var ancien = lieu ? p.lieux.get(i).noeud() : p.departs.get(i).noeud();
+        String nouveau;
+        boolean manuelle;
+        if (auto) {
+            var pos = lieu ? p.lieux.get(i).xy() : p.departs.get(i).xy();
+            int[] xyPorte = pos != null ? new int[]{pos.get(0), pos.get(1)} : (ancien != null && p.noeuds.containsKey(ancien) ? p.xy(ancien) : null);
+            if (xyPorte == null) throw new DonneeInvalideException("Position inconnue : déplacez d'abord le marqueur.");
+            // L'ancienne porte est libérée d'abord : la nouvelle peut reprendre son nom (porte-lieu-<id>)
+            if (lieu) p.lieux.set(i, p.lieux.get(i).avecPorte(null, false));
+            else p.departs.set(i, p.departs.get(i).avecPorte(null, false));
+            liberer(p, ancien);
+            nouveau = rattacher(p, PREFIXE + cible + "-" + id, xyPorte[0], xyPorte[1]);
+            manuelle = false;
+        } else if (noeud != null) {
+            if (!p.noeuds.containsKey(noeud)) throw new IntrouvableException("Point inconnu : " + noeud);
+            nouveau = noeud;
+            manuelle = true;
+        } else if (arete != null && arete.size() == 2 && xy != null && xy.size() == 2) {
+            int k = -1;
+            for (int j = 0; j < p.aretes.size() && k < 0; j++) if (p.aretes.get(j).relie(arete.get(0), arete.get(1))) k = j;
+            if (k < 0) throw new IntrouvableException("Allée inconnue : " + arete.get(0) + " – " + arete.get(1));
+            var e = p.aretes.get(k);
+            nouveau = surAllee(p, Graphe.projeter(p.xy(e.de()), p.xy(e.a()), xy.get(0), xy.get(1), k), PREFIXE + cible + "-" + id);
+            manuelle = true;
+        } else {
+            throw new DonneeInvalideException("Porte : choisissez un point ou une allée.");
+        }
+        if (lieu) p.lieux.set(i, p.lieux.get(i).avecPorte(nouveau, manuelle));
+        else p.departs.set(i, p.departs.get(i).avecPorte(nouveau, manuelle));
+        if (ancien != null && !ancien.equals(nouveau)) liberer(p, ancien);
+    }
+
+    private static int indiceDe(List<String> ids, String id, String quoi) {
+        int i = ids.indexOf(id);
+        if (i < 0) throw new IntrouvableException(quoi + " inconnu : " + id);
+        return i;
     }
 
     private static boolean aReparer(PlanEditable p, String noeud) {

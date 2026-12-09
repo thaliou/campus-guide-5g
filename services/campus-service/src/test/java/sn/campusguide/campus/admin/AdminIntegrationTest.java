@@ -282,6 +282,27 @@ class AdminIntegrationTest extends BaseIntegration {
     }
 
     @Test
+    void unePorteChoisieALaMainNeBougePlusQuandLeLieuEstDeplace() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + revision(jeton, site), site), jeton, Map.of("operations", List.of(
+                Map.of("type", "porte", "cible", "lieu", "id", "labo", "noeud", "a"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brouillon.document.lieux[0].noeud").value("a"))
+                .andExpect(jsonPath("$.brouillon.document.lieux[0].porteManuelle").value(true));
+
+        envoyer(put("/api/admin/sites/{s}/brouillon/lieux/labo?revision=" + revision(jeton, site), site), jeton,
+                Map.of("nom", "Labo", "xy", List.of(480, 420))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.document.lieux[0].noeud").value("a"))
+                .andExpect(jsonPath("$.document.lieux[0].porteManuelle").value(true))
+                .andExpect(jsonPath("$.document.lieux[0].xy[0]").value(480));
+        // Le marquage ne sort jamais vers le guide public
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+        envoyer(get("/api/sites/{s}", site), null, null).andExpect(jsonPath("$.lieux[0].porteManuelle").doesNotExist());
+    }
+
+    @Test
     void unLotEstAppliqueEnToutOuRien() throws Exception {
         var jeton = jetonAdmin();
         var site = nouvelId();

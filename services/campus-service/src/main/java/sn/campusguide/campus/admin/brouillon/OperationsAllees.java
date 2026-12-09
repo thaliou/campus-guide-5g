@@ -26,11 +26,13 @@ public final class OperationsAllees {
      *   <li>{@code fusionner-noeuds} : garde, absorbe</li>
      *   <li>{@code modifier-aretes} : aretes, et les attributs à changer (escalier, accessibleFauteuil, sensUnique,
      *       libelle ; absent = inchangé, libellé vide = effacé), inverser (retourne le sens)</li>
+     *   <li>{@code porte} : cible (lieu ou depart), id, et noeud, ou arete + xy (point de l'allée), ou auto</li>
      * </ul>
      */
     public record Operation(String type, List<List<Integer>> points, Double tolerance, String noeud, List<Integer> xy, String nom,
                             String garde, String absorbe, List<List<String>> aretes,
-                            Boolean escalier, Boolean accessibleFauteuil, Boolean sensUnique, String libelle, Boolean inverser) {}
+                            Boolean escalier, Boolean accessibleFauteuil, Boolean sensUnique, String libelle, Boolean inverser,
+                            String cible, String id, List<String> arete, Boolean auto) {}
 
     private OperationsAllees() {}
 
@@ -56,6 +58,8 @@ public final class OperationsAllees {
                 case "fusionner-noeuds" -> Allees.fusionnerNoeuds(p, op.garde(), op.absorbe());
                 case "modifier-aretes" -> Allees.modifierAllees(p, paires(op.aretes()), op.escalier(), op.accessibleFauteuil(),
                         op.sensUnique(), op.libelle(), Boolean.TRUE.equals(op.inverser()));
+                case "porte" -> Portes.choisir(p, op.cible(), op.id(), op.noeud(), op.arete(),
+                        op.xy() != null ? List.of(dansLePlan(p, op.xy())[0], dansLePlan(p, op.xy())[1]) : null, Boolean.TRUE.equals(op.auto()));
                 default -> throw new DonneeInvalideException("Opération inconnue : " + op.type());
             }
         }

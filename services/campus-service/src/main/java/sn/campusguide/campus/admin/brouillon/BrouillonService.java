@@ -161,11 +161,14 @@ public class BrouillonService {
             var xy = dansLePlan(p, s.xy());
             var id = identifiantLibre(nom, p.lieux.stream().map(CampusDocument.Lieu::id).toList(), "lieu");
             var noeud = Portes.rattacher(p, Portes.PREFIXE + "lieu-" + id, xy[0], xy[1]);
-            p.lieux.add(lieu(id, s, noeud, xy));
+            p.lieux.add(lieu(id, s, noeud, xy, false));
         });
     }
 
-    /** Modifie la fiche ; si la position change, la porte est recalculée (rattachement à l'allée la plus proche). */
+    /**
+     * Modifie la fiche. Si la position change, la porte est recalculée (rattachement à l'allée la plus proche),
+     * sauf si elle a été choisie à la main.
+     */
     @Transactional
     public Brouillon modifierLieu(String siteId, int revision, String lieuId, SaisieLieu s, String auteur) {
         var nom = texte(s.nom(), "Le nom du lieu", 120, true);
@@ -174,12 +177,13 @@ public class BrouillonService {
             var avant = p.lieux.get(i);
             var position = s.xy() != null ? dansLePlan(p, s.xy()) : null;
             var noeud = avant.noeud();
-            if (position != null && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
-                p.lieux.set(i, lieu(lieuId, s, null, position));   // l'ancienne porte n'est plus référencée par ce lieu
+            var manuelle = avant.aPorteManuelle();
+            if (position != null && !manuelle && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
+                p.lieux.set(i, lieu(lieuId, s, null, position, false));   // l'ancienne porte n'est plus référencée par ce lieu
                 Portes.liberer(p, avant.noeud());
                 noeud = Portes.rattacher(p, Portes.PREFIXE + "lieu-" + lieuId, position[0], position[1]);
             }
-            p.lieux.set(i, lieu(lieuId, s, noeud, position != null ? position : xyOuNull(avant.xy())));
+            p.lieux.set(i, lieu(lieuId, s, noeud, position != null ? position : xyOuNull(avant.xy()), manuelle));
         });
     }
 
@@ -211,13 +215,14 @@ public class BrouillonService {
             var avant = p.departs.get(i);
             var position = s.xy() != null ? dansLePlan(p, s.xy()) : null;
             var noeud = avant.noeud();
-            if (position != null && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
+            var manuelle = avant.aPorteManuelle();
+            if (position != null && !manuelle && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
                 p.departs.set(i, new CampusDocument.Depart(departId, nom, null, null));
                 Portes.liberer(p, avant.noeud());
                 noeud = Portes.rattacher(p, Portes.PREFIXE + "depart-" + departId, position[0], position[1]);
             }
             var xy = position != null ? List.of(position[0], position[1]) : avant.xy();
-            p.departs.set(i, new CampusDocument.Depart(departId, nom, noeud, xy));
+            p.departs.set(i, new CampusDocument.Depart(departId, nom, noeud, xy, manuelle));
         });
     }
 
@@ -276,10 +281,10 @@ public class BrouillonService {
         return new Brouillon(e.getSiteId(), e.getRevision(), documents.lire(e.getDocument()), e.getModifieLe(), e.getModifiePar());
     }
 
-    private static CampusDocument.Lieu lieu(String id, SaisieLieu s, String noeud, int[] xy) {
+    private static CampusDocument.Lieu lieu(String id, SaisieLieu s, String noeud, int[] xy, boolean porteManuelle) {
         return new CampusDocument.Lieu(id, texte(s.nom(), "Le nom du lieu", 120, true), texte(s.categorie(), "La catégorie", 80, false),
                 noeud, chemin(s.photo(), false), texte(s.description(), "La description", 1000, false),
-                texte(s.horaires(), "Les horaires", 300, false), xy != null ? List.of(xy[0], xy[1]) : null);
+                texte(s.horaires(), "Les horaires", 300, false), xy != null ? List.of(xy[0], xy[1]) : null, porteManuelle);
     }
 
     private static CampusDocument.Carte plan(PlanEditable p) {

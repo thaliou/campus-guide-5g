@@ -1600,6 +1600,379 @@
         }
       ],
       "erreur": "Allée inconnue"
+    },
+    {
+      "nom": "porte choisie à la main : un point existant",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "a"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "porte",
+          "cible": "lieu",
+          "id": "x",
+          "noeud": "c"
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": {
+          "x": {
+            "noeud": "c",
+            "porteManuelle": true
+          }
+        }
+      }
+    },
+    {
+      "nom": "porte choisie à la main : un point d'une allée, qui est coupée",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "a"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "porte",
+          "cible": "lieu",
+          "id": "x",
+          "arete": [
+            "c",
+            "b"
+          ],
+          "xy": [
+            150,
+            30
+          ]
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          },
+          "porte-lieu-x": {
+            "xy": [
+              150,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "porte-lieu-x"
+          ],
+          [
+            "porte-lieu-x",
+            "c"
+          ]
+        ],
+        "lieux": {
+          "x": {
+            "noeud": "porte-lieu-x",
+            "porteManuelle": true
+          }
+        }
+      }
+    },
+    {
+      "nom": "retour au rattachement automatique : nouvelle porte, l'ancienne est retirée et l'allée refermée",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          },
+          "porte-lieu-x": {
+            "xy": [
+              150,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "porte-lieu-x"
+          ],
+          [
+            "porte-lieu-x",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "porte-lieu-x",
+            "xy": [
+              10,
+              20
+            ],
+            "porteManuelle": true
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "porte",
+          "cible": "lieu",
+          "id": "x",
+          "auto": true
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          },
+          "porte-lieu-x": {
+            "xy": [
+              10,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "porte-lieu-x"
+          ],
+          [
+            "porte-lieu-x",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": {
+          "x": {
+            "noeud": "porte-lieu-x",
+            "porteManuelle": false
+          }
+        }
+      }
+    },
+    {
+      "nom": "erreur : porte d'un lieu inconnu",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "a"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "porte",
+          "cible": "lieu",
+          "id": "zzz",
+          "noeud": "c"
+        }
+      ],
+      "erreur": "Lieu inconnu"
     }
   ]
 }
