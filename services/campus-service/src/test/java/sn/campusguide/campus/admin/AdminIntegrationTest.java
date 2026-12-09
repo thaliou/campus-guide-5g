@@ -83,6 +83,28 @@ class AdminIntegrationTest extends BaseIntegration {
     }
 
     @Test
+    void uneSaisieIncompleteEstUneErreurDeFormulaireEtNeComptePasCommeUnEssai() throws Exception {
+        for (var corps : List.of(
+                Map.of("identifiant", ADMIN, "motDePasse", ""),
+                Map.of("identifiant", ADMIN),
+                Map.of("identifiant", "  ", "motDePasse", "x"),
+                Map.<String, Object>of()))
+            envoyer(post("/api/admin/connexion"), null, corps).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Saisissez l'identifiant et le mot de passe."));
+        // Six saisies vides de plus : toujours 400, jamais 429 (le limiteur ne les compte pas)
+        for (int k = 0; k < 6; k++)
+            envoyer(post("/api/admin/connexion").header("X-Real-IP", "10.9.9.9"), null, Map.of("identifiant", ADMIN, "motDePasse", ""))
+                    .andExpect(status().isBadRequest());
+        jetonAdmin();
+    }
+
+    @Test
+    void unMotDePasseTropLongPourBcryptEstUnRefusOrdinaire() throws Exception {
+        envoyer(post("/api/admin/connexion").header("X-Real-IP", "10.9.9.8"), null, Map.of("identifiant", ADMIN, "motDePasse", "é".repeat(60)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unEditeurNeGereQueSesSites() throws Exception {
         var admin = jetonAdmin();
         var identifiant = "editeur-" + UUID.randomUUID().toString().substring(0, 6);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN, MOT_DE_PASSE, nettoyer, URL_BASE } from './nettoyage.ts'
+import { compteTest, nettoyer, URL_BASE } from './nettoyage.ts'
 
 // Phase 2 de l'outil d'administration (dessin des allées), de bout en bout, contre la plateforme lancée.
 // Le site créé (e2e-…) est supprimé à la fin, même en cas d'échec ; l'UAM, modifiée puis restaurée par le dernier
@@ -17,10 +17,12 @@ async function api(page: Page, methode: 'GET' | 'POST', chemin: string) {
   return r.json()
 }
 
+/** Connexion avec le compte ADMIN de test de cette exécution (voir preparation.ts). */
 async function connexion(page: Page) {
+  const { identifiant, motDePasse } = compteTest()
   await page.goto('/#/admin')
-  await page.getByLabel('Identifiant').fill(ADMIN)
-  await page.getByLabel('Mot de passe', { exact: true }).fill(MOT_DE_PASSE)
+  await page.getByLabel('Identifiant').fill(identifiant)
+  await page.getByLabel('Mot de passe', { exact: true }).fill(motDePasse)
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
   jeton = (await page.evaluate(() => sessionStorage.getItem('campus-admin-jeton')))!
@@ -57,10 +59,6 @@ async function publier(page: Page, commentaire: string) {
 }
 
 test.describe.configure({ mode: 'serial' })
-
-test.beforeAll(() => {
-  if (!MOT_DE_PASSE) throw new Error('Définissez E2E_ADMIN_MOT_DE_PASSE (ou CAMPUS_ADMIN_MOT_DE_PASSE) pour lancer les tests de bout en bout.')
-})
 
 test.afterAll(async ({ browser }) => {
   // L'UAM d'abord : si le dernier test a publié sa correction sans la restaurer, on revient à la version d'avant

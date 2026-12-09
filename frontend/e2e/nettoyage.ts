@@ -1,17 +1,25 @@
 import { request } from '@playwright/test'
 
-// Nettoyage après les tests de bout en bout (afterAll : même en cas d'échec). Les sites de test commencent tous par
-// « e2e- » pour qu'on les reconnaisse ; les comptes de test, par « editeur- » suivi du suffixe de l'exécution.
+// Compte et nettoyage des tests de bout en bout. Les sites de test commencent tous par « e2e- » pour qu'on les
+// reconnaisse ; le compte ADMIN des tests (créé par preparation.ts, mot de passe aléatoire) par « e2e-admin- ».
 
 export const URL_BASE = process.env.E2E_URL ?? 'http://localhost:8088'
-export const ADMIN = process.env.E2E_ADMIN_IDENTIFIANT ?? process.env.CAMPUS_ADMIN_IDENTIFIANT ?? 'admin'
-export const MOT_DE_PASSE = process.env.E2E_ADMIN_MOT_DE_PASSE ?? process.env.CAMPUS_ADMIN_MOT_DE_PASSE ?? ''
+export const PREFIXE_COMPTE_TEST = 'e2e-admin-'
+
+/** Le compte ADMIN temporaire de cette exécution (jamais le vrai compte admin : il n'apparaît pas dans les traces). */
+export function compteTest() {
+  const identifiant = process.env.E2E_COMPTE_IDENTIFIANT
+  const motDePasse = process.env.E2E_COMPTE_MOT_DE_PASSE
+  if (!identifiant || !motDePasse) throw new Error('Compte de test absent : les tests se lancent avec « npm run test:e2e » (globalSetup).')
+  return { identifiant, motDePasse }
+}
 
 /** Supprime les sites (préfixe e2e- obligatoire, par sécurité) et les comptes donnés. Les absents sont ignorés. */
 export async function nettoyer({ sites = [], comptes = [] }: { sites?: string[]; comptes?: string[] }) {
   const api = await request.newContext({ baseURL: URL_BASE })
   try {
-    const connexion = await api.post('/api/admin/connexion', { data: { identifiant: ADMIN, motDePasse: MOT_DE_PASSE } })
+    const { identifiant, motDePasse } = compteTest()
+    const connexion = await api.post('/api/admin/connexion', { data: { identifiant, motDePasse } })
     if (!connexion.ok()) throw new Error(`Nettoyage impossible : connexion refusée (${connexion.status()})`)
     const headers = { Authorization: 'Bearer ' + (await connexion.json()).jeton }
     for (const site of sites) {

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import sn.campusguide.campus.admin.AdminActif;
+import sn.campusguide.campus.admin.DonneeInvalideException;
 import sn.campusguide.campus.admin.journal.Journal;
 import sn.campusguide.campus.admin.utilisateurs.CompteConnecte;
 import sn.campusguide.campus.admin.utilisateurs.UtilisateurService;
@@ -38,6 +39,9 @@ public class ConnexionController {
 
     @PostMapping("/connexion")
     public Connexion connexion(@RequestBody Identifiants i, HttpServletRequest requete) {
+        // Saisie incomplète : erreur de formulaire (400), qui ne compte pas comme un essai de mot de passe
+        if (i.identifiant() == null || i.identifiant().isBlank() || i.motDePasse() == null || i.motDePasse().isEmpty())
+            throw new DonneeInvalideException("Saisissez l'identifiant et le mot de passe.");
         var ip = AdresseClient.de(requete);
         var attente = limiteur.attente(ip, i.identifiant());
         if (!attente.isZero()) throw new TropDeTentativesException(attente);

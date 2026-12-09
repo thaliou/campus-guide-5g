@@ -87,7 +87,9 @@ cd frontend && npx tsc -b && npm run lint
 cd frontend && npm run test:e2e                  # bout en bout, contre « docker compose up » (voir ci-dessous)
 ```
 
-Les tests de bout en bout (Playwright, avec le Chrome installé) lisent le compte ADMIN dans `E2E_ADMIN_IDENTIFIANT` / `E2E_ADMIN_MOT_DE_PASSE`, ou à défaut dans `CAMPUS_ADMIN_IDENTIFIANT` / `CAMPUS_ADMIN_MOT_DE_PASSE`. Chaque exécution crée un site `e2e-…` publié et un compte `editeur-…` : à lancer sur une base de développement.
+Les tests de bout en bout (Playwright, avec le Chrome installé) lisent le compte ADMIN dans `E2E_ADMIN_IDENTIFIANT` / `E2E_ADMIN_MOT_DE_PASSE`, ou à défaut dans `CAMPUS_ADMIN_IDENTIFIANT` / `CAMPUS_ADMIN_MOT_DE_PASSE`. Ils peuvent être lancés juste après `docker compose up --build` : `e2e/preparation.ts` attend que la plateforme soit prête (2 minutes au plus) avant le premier test.
+
+Ce compte ne sert qu'à la préparation, par l'API : les tests se connectent avec un compte ADMIN temporaire (`e2e-admin-…`, mot de passe aléatoire), supprimé à la fin. Le mot de passe du vrai compte n'apparaît donc jamais dans les traces ni dans `test-results/` (Playwright y écrit en clair ce qui est saisi). Les sites `e2e-…` et comptes créés par les tests sont supprimés à la fin, même en cas d'échec. À lancer sur une base de développement (l'UAM y est modifiée puis restaurée).
 
 ## Administration (configurer un site sans code)
 
