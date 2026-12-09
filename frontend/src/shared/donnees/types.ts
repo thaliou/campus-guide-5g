@@ -31,6 +31,8 @@ export interface Depart {
   noeud: string
   /** Position du marqueur posé dans l'outil d'administration ; sinon, celle du nœud. */
   xy?: Point
+  /** Porte choisie à la main dans l'outil d'administration : jamais recalculée automatiquement. */
+  porteManuelle?: boolean
 }
 
 export interface Lieu {
@@ -44,6 +46,8 @@ export interface Lieu {
   horaires?: string
   /** Position du marqueur posé dans l'outil d'administration ; sinon, celle du nœud. */
   xy?: Point
+  /** Porte choisie à la main dans l'outil d'administration : jamais recalculée automatiquement. */
+  porteManuelle?: boolean
 }
 
 /** Ce que l'interface affiche : sans le graphe des allées. */
@@ -61,10 +65,38 @@ export interface Noeud {
   nom?: string
 }
 
+/**
+ * Une allée dans campus.json : [a, b] (allée simple, dans les deux sens), ou un objet avec ses attributs
+ * (champs facultatifs). Une allée sans attribut s'écrit toujours [a, b].
+ */
+export type AreteFichier = [string, string] | AreteObjet
+
+export interface AreteObjet {
+  de: string
+  a: string
+  /** Marches : jamais accessible en fauteuil. */
+  escalier?: boolean
+  /** Praticable en fauteuil roulant ou avec une poussette (vrai par défaut, faux si escalier). */
+  accessibleFauteuil?: boolean
+  /** Ne se parcourt que de « de » vers « a ». */
+  sensUnique?: boolean
+  libelle?: string
+}
+
+/** Une allée, attributs explicites (forme de travail, voir normaliserArete). */
+export interface Arete {
+  de: string
+  a: string
+  escalier: boolean
+  accessibleFauteuil: boolean
+  sensUnique: boolean
+  libelle?: string
+}
+
 /** Le fichier campus.json complet : un site entier, graphe des allées compris. */
 export interface CampusDocument extends CampusApercu {
   noeuds: Record<string, Noeud>
-  aretes: [string, string][]
+  aretes: AreteFichier[]
 }
 
 export type TypeEtape = 'DEPART' | 'PASSAGE' | 'ARRIVEE' | 'DEJA_SUR_PLACE'

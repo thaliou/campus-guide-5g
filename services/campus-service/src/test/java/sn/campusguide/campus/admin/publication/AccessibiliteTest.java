@@ -17,7 +17,7 @@ class AccessibiliteTest {
                 List.of(new CampusDocument.Depart("sud", "Entrée sud", "a"), new CampusDocument.Depart("nord", "Entrée nord", "c")),
                 List.of(new CampusDocument.Lieu("biblio", "Bibliothèque", null, "b", null, null),
                         new CampusDocument.Lieu("labo", "Laboratoire", null, "ile", null, null)),
-                n, aretes);
+                n, aretes.stream().map(a -> CampusDocument.Arete.simple(a.get(0), a.get(1))).toList());
     }
 
     @Test

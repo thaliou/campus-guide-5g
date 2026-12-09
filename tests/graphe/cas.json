@@ -1,0 +1,220 @@
+{
+  "description": "Cas communs du moteur de graphe des allées. Joués à l'identique par campus-service (JUnit, OperationsAlleesCasCommunsTest) et par l'éditeur (Vitest, moteur.test.ts) : même graphe de départ, mêmes opérations, même résultat attendu. « attendu.lieux » / « attendu.departs » : porte (noeud) et porteManuelle de chaque élément cité.",
+  "cas": [
+    {
+      "nom": "un tracé crée ses points et ses allées",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": {}, "aretes": [] },
+      "operations": [{ "type": "tracer", "points": [[0, 0], [100, 0], [100, 50]], "tolerance": 10 }],
+      "attendu": {
+        "noeuds": { "n-1": { "xy": [0, 0] }, "n-2": { "xy": [100, 0] }, "n-3": { "xy": [100, 50] } },
+        "aretes": [["n-1", "n-2"], ["n-2", "n-3"]]
+      }
+    },
+    {
+      "nom": "un point à moins de la tolérance d'un point existant le réutilise",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [{ "type": "tracer", "points": [[205, 95], [200, 300]], "tolerance": 10 }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] }, "n-1": { "xy": [200, 300] } },
+        "aretes": [["a", "b"], ["b", "n-1"]]
+      }
+    },
+    {
+      "nom": "au-delà de la tolérance, pas d'accrochage",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [{ "type": "tracer", "points": [[205, 95], [205, 300]], "tolerance": 2 }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] }, "n-1": { "xy": [205, 95] }, "n-2": { "xy": [205, 300] } },
+        "aretes": [["a", "b"], ["n-1", "n-2"]]
+      }
+    },
+    {
+      "nom": "un point près d'une allée la coupe et s'y pose",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [{ "type": "tracer", "points": [[80, 106], [80, 300]], "tolerance": 10 }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] }, "n-1": { "xy": [80, 100] }, "n-2": { "xy": [80, 300] } },
+        "aretes": [["a", "n-1"], ["n-1", "b"], ["n-1", "n-2"]]
+      }
+    },
+    {
+      "nom": "un croisement coupe les deux allées",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [{ "type": "tracer", "points": [[50, 0], [50, 200]], "tolerance": 10 }],
+      "attendu": {
+        "noeuds": {
+          "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] },
+          "n-1": { "xy": [50, 0] }, "n-2": { "xy": [50, 200] }, "n-3": { "xy": [50, 100] }
+        },
+        "aretes": [["a", "n-3"], ["n-3", "b"], ["n-1", "n-3"], ["n-3", "n-2"]]
+      }
+    },
+    {
+      "nom": "plusieurs croisements, dans l'ordre du tracé",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": {}, "aretes": [] },
+      "operations": [
+        { "type": "tracer", "points": [[30, 0], [30, 100]], "tolerance": 10 },
+        { "type": "tracer", "points": [[60, 0], [60, 100]], "tolerance": 10 },
+        { "type": "tracer", "points": [[0, 50], [90, 50]], "tolerance": 10 }
+      ],
+      "attendu": {
+        "noeuds": {
+          "n-1": { "xy": [30, 0] }, "n-2": { "xy": [30, 100] }, "n-3": { "xy": [60, 0] }, "n-4": { "xy": [60, 100] },
+          "n-5": { "xy": [0, 50] }, "n-6": { "xy": [90, 50] }, "n-7": { "xy": [30, 50] }, "n-8": { "xy": [60, 50] }
+        },
+        "aretes": [
+          ["n-1", "n-7"], ["n-7", "n-2"], ["n-3", "n-8"], ["n-8", "n-4"],
+          ["n-5", "n-7"], ["n-7", "n-8"], ["n-8", "n-6"]
+        ]
+      }
+    },
+    {
+      "nom": "la découpe garde les attributs et le sens de l'allée",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [{ "de": "a", "a": "b", "escalier": true, "sensUnique": true }]
+      },
+      "operations": [{ "type": "tracer", "points": [[100, 0], [100, 200]], "tolerance": 10 }],
+      "attendu": {
+        "noeuds": {
+          "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] },
+          "n-1": { "xy": [100, 0] }, "n-2": { "xy": [100, 200] }, "n-3": { "xy": [100, 100] }
+        },
+        "aretes": [
+          { "de": "a", "a": "n-3", "escalier": true, "sensUnique": true },
+          { "de": "n-3", "a": "b", "escalier": true, "sensUnique": true },
+          ["n-1", "n-3"], ["n-3", "n-2"]
+        ]
+      }
+    },
+    {
+      "nom": "ni allée en double, ni boucle",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [
+        { "type": "tracer", "points": [[0, 100], [200, 100]], "tolerance": 10 },
+        { "type": "tracer", "points": [[3, 102], [1, 99]], "tolerance": 10 }
+      ],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 100] }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      }
+    },
+    {
+      "nom": "déplacer un point garde son nom ; nommer et effacer un nom",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 100], "nom": "Entrée" }, "b": { "xy": [200, 100] } },
+        "aretes": [["a", "b"]]
+      },
+      "operations": [
+        { "type": "deplacer-noeud", "noeud": "a", "xy": [5, 110] },
+        { "type": "nommer-noeud", "noeud": "b", "nom": "  Carrefour des sports " },
+        { "type": "deplacer-noeud", "noeud": "b", "xy": [210, 90] },
+        { "type": "nommer-noeud", "noeud": "a", "nom": "" }
+      ],
+      "attendu": {
+        "noeuds": { "a": { "xy": [5, 110] }, "b": { "xy": [210, 90], "nom": "Carrefour des sports" } },
+        "aretes": [["a", "b"]]
+      }
+    },
+    {
+      "nom": "supprimer un point retire ses allées et les voisins devenus orphelins",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": {}, "aretes": [] },
+      "operations": [
+        { "type": "tracer", "points": [[0, 0], [100, 0], [200, 0]], "tolerance": 10 },
+        { "type": "supprimer-noeud", "noeud": "n-2" }
+      ],
+      "attendu": { "noeuds": {}, "aretes": [] }
+    },
+    {
+      "nom": "supprimer la porte d'un lieu la recalcule sur l'allée la plus proche (même manuelle)",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 0] }, "b": { "xy": [100, 0] }, "c": { "xy": [100, 100] }, "d": { "xy": [0, 100] } },
+        "aretes": [["a", "b"], ["b", "c"], ["c", "d"], ["d", "a"]],
+        "lieux": [{ "id": "biblio", "nom": "Bibliothèque", "noeud": "b", "xy": [110, 10], "porteManuelle": true }]
+      },
+      "operations": [{ "type": "supprimer-noeud", "noeud": "b" }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 0] }, "c": { "xy": [100, 100] }, "d": { "xy": [0, 100] } },
+        "aretes": [["c", "d"], ["d", "a"]],
+        "lieux": { "biblio": { "noeud": "c", "porteManuelle": false } },
+        "portesRecalculees": ["Bibliothèque"]
+      }
+    },
+    {
+      "nom": "supprimer une allée qui isole une porte la recalcule ; l'ancienne porte orpheline disparaît",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": { "a": { "xy": [0, 0] }, "b": { "xy": [100, 0] }, "c": { "xy": [100, 100] } },
+        "aretes": [["a", "b"], ["b", "c"]],
+        "lieux": [{ "id": "labo", "nom": "Labo", "noeud": "c" }],
+        "departs": [{ "id": "entree", "nom": "Entrée", "noeud": "a" }]
+      },
+      "operations": [{ "type": "supprimer-aretes", "aretes": [["c", "b"]] }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 0] }, "b": { "xy": [100, 0] } },
+        "aretes": [["a", "b"]],
+        "lieux": { "labo": { "noeud": "b", "porteManuelle": false } },
+        "departs": { "entree": { "noeud": "a", "porteManuelle": false } },
+        "portesRecalculees": ["Labo"]
+      }
+    },
+    {
+      "nom": "fusionner deux points : allées et portes reportées, doublons et boucles supprimés",
+      "graphe": {
+        "carte": { "largeur": 1000, "hauteur": 1000 },
+        "noeuds": {
+          "a": { "xy": [0, 0] }, "b": { "xy": [100, 0] }, "c": { "xy": [103, 2], "nom": "Carrefour" }, "d": { "xy": [200, 0] }
+        },
+        "aretes": [["a", "b"], ["c", "d"], ["b", "c"], ["a", "c"]],
+        "lieux": [{ "id": "x", "nom": "X", "noeud": "c", "porteManuelle": true }]
+      },
+      "operations": [{ "type": "fusionner-noeuds", "garde": "b", "absorbe": "c" }],
+      "attendu": {
+        "noeuds": { "a": { "xy": [0, 0] }, "b": { "xy": [100, 0], "nom": "Carrefour" }, "d": { "xy": [200, 0] } },
+        "aretes": [["a", "b"], ["b", "d"]],
+        "lieux": { "x": { "noeud": "b", "porteManuelle": true } }
+      }
+    },
+    {
+      "nom": "erreur : fusionner un point avec lui-même",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": { "a": { "xy": [0, 0] } }, "aretes": [] },
+      "operations": [{ "type": "fusionner-noeuds", "garde": "a", "absorbe": "a" }],
+      "erreur": "deux points différents"
+    },
+    {
+      "nom": "erreur : allée inconnue",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": { "a": { "xy": [0, 0] }, "b": { "xy": [9, 9] } }, "aretes": [] },
+      "operations": [{ "type": "supprimer-aretes", "aretes": [["a", "b"]] }],
+      "erreur": "Allée inconnue"
+    },
+    {
+      "nom": "erreur : point hors du plan",
+      "graphe": { "carte": { "largeur": 1000, "hauteur": 1000 }, "noeuds": {}, "aretes": [] },
+      "operations": [{ "type": "tracer", "points": [[0, 0], [2000, 0]], "tolerance": 10 }],
+      "erreur": "hors du plan"
+    }
+  ]
+}

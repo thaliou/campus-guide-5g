@@ -23,8 +23,8 @@ public final class Accessibilite {
     public static List<String> problemes(CampusDocument d) {
         var voisins = new HashMap<String, List<String>>();
         for (var a : d.aretes()) {
-            voisins.computeIfAbsent(a.get(0), k -> new ArrayList<>()).add(a.get(1));
-            voisins.computeIfAbsent(a.get(1), k -> new ArrayList<>()).add(a.get(0));
+            voisins.computeIfAbsent(a.de(), k -> new ArrayList<>()).add(a.a());
+            voisins.computeIfAbsent(a.a(), k -> new ArrayList<>()).add(a.de());
         }
         // lieu -> départs depuis lesquels il est inaccessible (ordre du fichier)
         var manquants = new LinkedHashMap<String, List<String>>();

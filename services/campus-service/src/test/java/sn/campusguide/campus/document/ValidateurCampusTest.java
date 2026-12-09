@@ -17,7 +17,7 @@ class ValidateurCampusTest {
                 List.of(new CampusDocument.Depart("entree", "Entrée", "a")),
                 List.of(new CampusDocument.Lieu("biblio", "Bibliothèque", "Cours", "b", null, null)),
                 Map.of("a", new CampusDocument.Noeud(List.of(0, 0), null), "b", new CampusDocument.Noeud(List.of(3, 4), null)),
-                List.of(List.of("a", "b")));
+                List.of(CampusDocument.Arete.simple("a", "b")));
     }
 
     @Test
@@ -30,7 +30,7 @@ class ValidateurCampusTest {
         var d = valide();
         var faux = new CampusDocument(d.ecole(), d.carte(),
                 List.of(new CampusDocument.Depart("entree", "Entrée", "zzz")), d.lieux(), d.noeuds(),
-                List.of(List.of("a", "yyy")));
+                List.of(CampusDocument.Arete.simple("a", "yyy")));
         assertThat(ValidateurCampus.problemes(faux))
                 .containsExactly("départ \"entree\" : nœud \"zzz\" inconnu", "arête n°1 [a, yyy] : nœud inconnu");
     }

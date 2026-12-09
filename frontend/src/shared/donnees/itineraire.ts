@@ -1,5 +1,6 @@
 // Calcul d'itinéraire dans le navigateur, pour la version statique hors ligne.
 // Même règles que navigation-service (ItineraireService.java) : garder les deux en accord.
+import { normaliserArete } from './aretes'
 import type { CampusDocument, Itineraire } from './types'
 
 const VITESSE_PAR_DEFAUT_KMH = 4.5
@@ -23,9 +24,9 @@ export function verifierCampus(d: CampusDocument): string[] {
   const existe = (id: string) => Object.hasOwn(d.noeuds, id)
   d.departs.forEach((x) => { if (!existe(x.noeud)) pb.push(`départ "${x.id}" : nœud "${x.noeud}" inconnu`) })
   d.lieux.forEach((x) => { if (!existe(x.noeud)) pb.push(`lieu "${x.id}" : nœud "${x.noeud}" inconnu`) })
-  d.aretes.forEach((a, i) => {
-    if (!Array.isArray(a) || a.length !== 2 || !existe(a[0]) || !existe(a[1]))
-      pb.push(`arête n°${i + 1} ${JSON.stringify(a)} : nœud inconnu`)
+  d.aretes.forEach((x, i) => {
+    const a = normaliserArete(x)
+    if (!existe(a.de) || !existe(a.a)) pb.push(`arête n°${i + 1} ${JSON.stringify(x)} : nœud inconnu`)
   })
   return pb
 }
@@ -34,7 +35,7 @@ export function verifierCampus(d: CampusDocument): string[] {
 export function plusCourtChemin(d: CampusDocument, depart: string, arrivee: string) {
   // Liste d'adjacence ; poids = distance euclidienne ; allées praticables dans les deux sens
   const g = new Map<string, [string, number][]>(Object.keys(d.noeuds).map((n) => [n, []]))
-  for (const [a, b] of d.aretes) {
+  for (const { de: a, a: b } of d.aretes.map(normaliserArete)) {
     const [x1, y1] = d.noeuds[a].xy, [x2, y2] = d.noeuds[b].xy
     const w = Math.hypot(x2 - x1, y2 - y1)
     g.get(a)!.push([b, w])

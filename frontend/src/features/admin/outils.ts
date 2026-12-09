@@ -62,6 +62,7 @@ export const ACTIONS: Record<string, string> = {
   DEPART_MODIFIE: 'Départ modifié',
   DEPART_SUPPRIME: 'Départ supprimé',
   BROUILLON_IMPORTE: 'campus.json importé',
+  ALLEES_MODIFIEES: 'Allées modifiées',
   FICHIER_TELEVERSE: 'Image téléversée',
   PUBLICATION: 'Publication',
   RESTAURATION: 'Restauration',

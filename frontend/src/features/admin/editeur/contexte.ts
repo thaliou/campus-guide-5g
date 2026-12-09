@@ -8,13 +8,20 @@ export type Mode =
   | { type: 'placer-lieu' }
   | { type: 'placer-depart' }
   | { type: 'echelle'; points: Point[] }
+  | { type: 'tracer' }
+  /** Fusion de deux points : d'abord le point gardé, puis le point absorbé. */
+  | { type: 'fusionner'; garde?: string; absorbe?: string }
 
-export type Selection = { type: 'lieu' | 'depart'; id: string } | null
+export type Selection =
+  | { type: 'lieu' | 'depart'; id: string }
+  | { type: 'noeud'; id: string }
+  | { type: 'allee'; a: string; b: string }
+  | null
 
 /** Lieu ou départ en cours de création : position choisie, fiche pas encore enregistrée. */
 export type Nouveau = { type: 'lieu' | 'depart'; xy: Point } | null
 
-export type Onglet = 'plan' | 'lieux' | 'departs' | 'infos' | 'publier'
+export type Onglet = 'plan' | 'allees' | 'lieux' | 'departs' | 'infos' | 'publier'
 
 export interface ValeurEditeur {
   siteId: string
@@ -22,6 +29,8 @@ export interface ValeurEditeur {
   doc: DocumentBrouillon
   /** Envoie une modification (avec la révision courante) ; met à jour le brouillon si elle réussit. */
   executer(f: (revision: number) => Promise<Brouillon>, succes?: string): Promise<boolean>
+  /** Affiche un message d'information (après coup, ex. portes recalculées). */
+  annoncer(texte: string): void
   mode: Mode
   setMode(m: Mode): void
   selection: Selection

@@ -1,6 +1,7 @@
 // Appels à /api/admin/** avec le jeton de connexion. Les erreurs arrivent au format problem+json :
 // leur « detail » est rédigé pour être affiché tel quel au gestionnaire.
 import type { CampusDocument, Point } from '../../shared/donnees/types'
+import type { Operation } from './graphe/moteur'
 
 export type Role = 'ADMIN' | 'EDITEUR'
 
@@ -76,6 +77,12 @@ export interface SaisieLieu {
   horaires?: string
   photo?: string
   xy?: Point
+}
+
+/** Le brouillon après un lot de modifications du graphe, et les lieux et départs dont la porte a été recalculée. */
+export interface ResultatAllees {
+  brouillon: Brouillon
+  portesRecalculees: string[]
 }
 
 /** Erreur renvoyée par l'API, avec la liste des problèmes quand il y en a (publication refusée). */
@@ -169,6 +176,9 @@ export const api = {
   modifierDepart: (s: string, r: number, id: string, nom: string, xy?: Point) =>
     appel<Brouillon>('PUT', `${b(s)}/brouillon/departs/${q(id)}?revision=${r}`, { nom, xy }),
   supprimerDepart: (s: string, r: number, id: string) => appel<Brouillon>('DELETE', `${b(s)}/brouillon/departs/${q(id)}?revision=${r}`),
+  /** Modifications du graphe des allées, appliquées ensemble (tout ou rien). */
+  allees: (s: string, r: number, operations: Operation[]) =>
+    appel<ResultatAllees>('POST', `${b(s)}/brouillon/allees?revision=${r}`, { operations }),
   televerser: (s: string, fichier: File) => {
     const f = new FormData()
     f.append('fichier', fichier)

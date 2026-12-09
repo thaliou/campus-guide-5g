@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import sn.campusguide.campus.admin.Acces;
 import sn.campusguide.campus.admin.AdminActif;
 import sn.campusguide.campus.admin.brouillon.BrouillonService.Brouillon;
+import sn.campusguide.campus.admin.brouillon.BrouillonService.SaisieAllees;
 import sn.campusguide.campus.admin.brouillon.BrouillonService.SaisieDepart;
 import sn.campusguide.campus.admin.brouillon.BrouillonService.SaisieEchelle;
 import sn.campusguide.campus.admin.brouillon.BrouillonService.SaisieInfos;
@@ -101,6 +102,14 @@ public class BrouillonController {
                                    @AuthenticationPrincipal CompteConnecte moi) {
         Acces.verifier(moi, siteId);
         return service.supprimerLieu(siteId, revision, lieuId, moi.identifiant());
+    }
+
+    /** Modifications du graphe des allées (tracés, points, suppressions), appliquées ensemble. */
+    @PostMapping("/allees")
+    public BrouillonService.ResultatAllees allees(@PathVariable String siteId, @RequestParam int revision, @RequestBody SaisieAllees s,
+                            @AuthenticationPrincipal CompteConnecte moi) {
+        Acces.verifier(moi, siteId);
+        return service.modifierAllees(siteId, revision, s, moi.identifiant());
     }
 
     @PostMapping("/departs")

@@ -1,0 +1,191 @@
+package sn.campusguide.campus.admin.brouillon;
+
+import sn.campusguide.campus.admin.DonneeInvalideException;
+import sn.campusguide.campus.admin.IntrouvableException;
+import sn.campusguide.campus.document.CampusDocument;
+import sn.campusguide.campus.document.CampusDocument.Arete;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Dessin du graphe des allées : tracer un chemin, déplacer, nommer, fusionner ou supprimer des nœuds, supprimer des allées.
+ *
+ * <p>Un tracé est une suite de points cliqués. Chaque point s'accroche à un nœud existant (à moins de la tolérance),
+ * sinon à une allée existante (coupée à cet endroit), sinon devient un nouveau nœud. Là où un segment du tracé croise
+ * une allée existante, les deux sont coupés et reliés par un nouveau nœud de croisement.
+ */
+final class Allees {
+
+    private Allees() {}
+
+    static void tracer(PlanEditable p, List<int[]> points, double tolerance) {
+        if (points.size() < 2) throw new DonneeInvalideException("Un tracé compte au moins deux points.");
+        String precedent = null;
+        for (var pt : points) {
+            var n = accrocher(p, pt[0], pt[1], tolerance);
+            if (precedent != null && !n.equals(precedent)) relier(p, precedent, n, tolerance);
+            precedent = n;
+        }
+    }
+
+    static void deplacerNoeud(PlanEditable p, String noeud, int x, int y) {
+        var n = noeud(p, noeud);
+        p.noeuds.put(noeud, new CampusDocument.Noeud(List.of(x, y), n.nom()));
+    }
+
+    /** Nom de repère (« Carrefour des sports »), cité dans les étapes de l'itinéraire ; null pour l'effacer. */
+    static void nommerNoeud(PlanEditable p, String noeud, String nom) {
+        var n = noeud(p, noeud);
+        p.noeuds.put(noeud, new CampusDocument.Noeud(n.xy(), nom));
+    }
+
+    /**
+     * Supprime un nœud et ses allées. Les voisins devenus orphelins disparaissent ; les lieux et départs qui en dépendaient
+     * sont rattachés automatiquement à l'allée la plus proche.
+     *
+     * @return les lieux et départs rattachés à nouveau
+     */
+    static List<String> supprimerNoeud(PlanEditable p, String noeud) {
+        noeud(p, noeud);
+        var avant = positions(p);
+        var voisins = p.aretes.stream().filter(x -> x.touche(noeud)).map(x -> x.autre(noeud)).toList();
+        p.aretes.removeIf(x -> x.touche(noeud));
+        p.noeuds.remove(noeud);
+        var repares = Portes.reparer(p, avant);
+        voisins.forEach(v -> Graphe.retirerSiOrphelin(p, v));
+        return repares;
+    }
+
+    /** Supprime des allées ; leurs extrémités disparaissent si plus rien ne les utilise. */
+    static List<String> supprimerAllees(PlanEditable p, List<List<String>> aretes) {
+        if (aretes == null || aretes.isEmpty()) throw new DonneeInvalideException("Aucune allée à supprimer.");
+        var avant = positions(p);
+        var extremites = new ArrayList<String>();
+        for (var e : aretes) {
+            var u = e.get(0);
+            var v = e.get(1);
+            if (!p.aretes.removeIf(x -> x.relie(u, v))) throw new IntrouvableException("Allée inconnue : " + u + " – " + v);
+            extremites.add(u);
+            extremites.add(v);
+        }
+        var repares = Portes.reparer(p, avant);
+        extremites.forEach(n -> Graphe.retirerSiOrphelin(p, n));
+        return repares;
+    }
+
+    /**
+     * Fusionne deux nœuds : les allées et les portes de {@code absorbe} passent à {@code garde}, qui garde sa position.
+     * Les allées en double et les boucles disparaissent.
+     */
+    static void fusionnerNoeuds(PlanEditable p, String garde, String absorbe) {
+        var g = noeud(p, garde);
+        var a = noeud(p, absorbe);
+        if (garde.equals(absorbe)) throw new DonneeInvalideException("Choisissez deux points différents.");
+        var resultat = new ArrayList<Arete>();
+        for (var x : p.aretes) {
+            var y = x.entre(x.de().equals(absorbe) ? garde : x.de(), x.a().equals(absorbe) ? garde : x.a());
+            if (y.de().equals(y.a())) continue;
+            if (resultat.stream().anyMatch(r -> r.relie(y.de(), y.a()))) continue;
+            resultat.add(y);
+        }
+        p.aretes.clear();
+        p.aretes.addAll(resultat);
+        p.lieux.replaceAll(l -> absorbe.equals(l.noeud()) ? l.avecPorte(garde, l.aPorteManuelle()) : l);
+        p.departs.replaceAll(d -> absorbe.equals(d.noeud()) ? d.avecPorte(garde, d.aPorteManuelle()) : d);
+        p.noeuds.remove(absorbe);
+        if (g.nom() == null && a.nom() != null) p.noeuds.put(garde, new CampusDocument.Noeud(g.xy(), a.nom()));
+    }
+
+    /** Le nœud où s'accroche un point : nœud proche, sinon point d'une allée proche (coupée), sinon nouveau nœud. */
+    static String accrocher(PlanEditable p, int x, int y, double tolerance) {
+        String procheNoeud = null;
+        double dmin = Double.MAX_VALUE;
+        for (var e : p.noeuds.entrySet()) {
+            double d = Graphe.distance(p.xy(e.getKey()), x, y);
+            if (d < dmin) { dmin = d; procheNoeud = e.getKey(); }
+        }
+        if (procheNoeud != null && dmin <= tolerance) return procheNoeud;
+
+        var allee = Graphe.alleeLaPlusProche(p, x, y);
+        if (allee != null && allee.distance() <= tolerance) {
+            var arete = p.aretes.get(allee.indice());
+            int px = (int) Math.round(allee.x()), py = (int) Math.round(allee.y());
+            for (var bout : List.of(arete.de(), arete.a()))
+                if (Graphe.distance(p.xy(bout), px, py) < Portes.ACCROCHE_EXTREMITE) return bout;
+            var n = Graphe.creerNoeudTrace(p, px, py);
+            Graphe.couper(p, allee.indice(), n);
+            return n;
+        }
+        return Graphe.creerNoeudTrace(p, x, y);
+    }
+
+    private record Croisement(Arete arete, double t, int x, int y) {}
+
+    /** Relie u à v en coupant chaque allée croisée en chemin. */
+    private static void relier(PlanEditable p, String u, String v, double tolerance) {
+        var pu = p.xy(u);
+        var pv = p.xy(v);
+        var croisements = new ArrayList<Croisement>();
+        for (var arete : p.aretes) {
+            if (arete.touche(u) || arete.touche(v)) continue;
+            var c = intersection(pu, pv, p.xy(arete.de()), p.xy(arete.a()));
+            if (c != null) croisements.add(new Croisement(arete, c[0], (int) Math.round(c[1]), (int) Math.round(c[2])));
+        }
+        croisements.sort(Comparator.comparingDouble(Croisement::t));
+
+        var chemin = new ArrayList<String>(List.of(u));
+        for (var c : croisements) {
+            int i = Graphe.indice(p, c.arete());
+            if (i < 0) continue;
+            String n = null;
+            // Croisement tout près d'une extrémité de l'allée croisée : on passe par cette extrémité
+            for (var bout : List.of(c.arete().de(), c.arete().a()))
+                if (n == null && Graphe.distance(p.xy(bout), c.x(), c.y()) <= tolerance) n = bout;
+            if (n == null) {
+                n = Graphe.creerNoeudTrace(p, c.x(), c.y());
+                Graphe.couper(p, i, n);
+            }
+            if (!n.equals(chemin.getLast())) chemin.add(n);
+        }
+        if (!v.equals(chemin.getLast())) chemin.add(v);
+
+        for (int k = 1; k < chemin.size(); k++) {
+            var x = chemin.get(k - 1);
+            var y = chemin.get(k);
+            if (!x.equals(y) && !Graphe.existe(p, x, y)) p.aretes.add(Arete.simple(x, y));
+        }
+    }
+
+    /**
+     * Point où le segment [p1, p2] croise le segment [p3, p4] strictement à l'intérieur des deux : {t, x, y}
+     * avec t la position sur [p1, p2] (0 à 1). Null s'ils ne se croisent pas (ou sont parallèles).
+     */
+    static double[] intersection(int[] p1, int[] p2, int[] p3, int[] p4) {
+        double rx = p2[0] - p1[0], ry = p2[1] - p1[1];
+        double sx = p4[0] - p3[0], sy = p4[1] - p3[1];
+        double d = rx * sy - ry * sx;
+        if (Math.abs(d) < 1e-9) return null;
+        double qx = p3[0] - p1[0], qy = p3[1] - p1[1];
+        double t = (qx * sy - qy * sx) / d;
+        double s = (qx * ry - qy * rx) / d;
+        final double e = 1e-6;
+        if (t <= e || t >= 1 - e || s <= e || s >= 1 - e) return null;
+        return new double[]{t, p1[0] + t * rx, p1[1] + t * ry};
+    }
+
+    private static Map<String, int[]> positions(PlanEditable p) {
+        var m = new HashMap<String, int[]>();
+        p.noeuds.keySet().forEach(id -> m.put(id, p.xy(id)));
+        return m;
+    }
+
+    private static CampusDocument.Noeud noeud(PlanEditable p, String id) {
+        var n = id == null ? null : p.noeuds.get(id);
+        if (n == null) throw new IntrouvableException("Point inconnu : " + id);
+        return n;
+    }
+}

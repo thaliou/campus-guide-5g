@@ -4,6 +4,7 @@ import { api, ErreurApi, type Brouillon } from '../api'
 import { dateHeure } from '../outils'
 import { CarteEditeur } from './CarteEditeur'
 import { ContexteEditeur, type Mode, type Nouveau, type Onglet, type Selection, type ValeurEditeur } from './contexte'
+import { OngletAllees } from './OngletAllees'
 import { OngletDeparts } from './OngletDeparts'
 import { OngletInfos } from './OngletInfos'
 import { OngletLieux } from './OngletLieux'
@@ -47,19 +48,22 @@ export function EditeurSitePage() {
   const selectionner = useCallback((s: Selection) => {
     setSelection(s)
     setNouveau(null)
-    if (s) setOnglet(s.type === 'lieu' ? 'lieux' : 'departs')
+    if (s) setOnglet(s.type === 'lieu' ? 'lieux' : s.type === 'depart' ? 'departs' : 'allees')
   }, [])
 
+  const annoncer = useCallback((texte: string) => setMessage({ texte, erreur: false }), [])
+
   const valeur = useMemo<ValeurEditeur | null>(() => brouillon && ({
-    siteId: id, brouillon, doc: brouillon.document, executer, mode, setMode, selection, selectionner,
+    siteId: id, brouillon, doc: brouillon.document, executer, annoncer, mode, setMode, selection, selectionner,
     nouveau, setNouveau, onglet, setOnglet,
-  }), [id, brouillon, executer, mode, selection, selectionner, nouveau, onglet])
+  }), [id, brouillon, executer, annoncer, mode, selection, selectionner, nouveau, onglet])
 
   if (erreurChargement) return <p className="admin-erreur">{erreurChargement} <Link to="/admin">Retour aux sites</Link></p>
   if (!valeur) return <p className="admin-info">Chargement du brouillon…</p>
   const doc = valeur.doc
   const onglets: [Onglet, string][] = [
     ['plan', 'Plan'],
+    ['allees', `Allées (${doc.aretes.length})`],
     ['lieux', `Lieux (${doc.lieux.length})`],
     ['departs', `Départs (${doc.departs.length})`],
     ['infos', 'Infos'],
@@ -89,11 +93,12 @@ export function EditeurSitePage() {
             <div className="editeur-onglets" role="tablist">
               {onglets.map(([o, libelle]) => (
                 <button key={o} role="tab" aria-selected={onglet === o} className={onglet === o ? 'actif' : undefined}
-                  onClick={() => { setOnglet(o); setMode({ type: 'aucun' }); setNouveau(null) }}>{libelle}</button>
+                  onClick={() => { setOnglet(o); setMode({ type: 'aucun' }); setNouveau(null); setSelection(null) }}>{libelle}</button>
               ))}
             </div>
             <div className="editeur-onglet" role="tabpanel">
               {onglet === 'plan' && <OngletPlan />}
+              {onglet === 'allees' && <OngletAllees />}
               {onglet === 'lieux' && <OngletLieux />}
               {onglet === 'departs' && <OngletDeparts />}
               {onglet === 'infos' && <OngletInfos />}

@@ -9,10 +9,12 @@
     "build": "tsc -b && vite build",
     "build:statique": "tsc -b && vite build --mode statique && node scripts/copier-campus.mjs dist",
     "lint": "oxlint",
+    "test": "vitest run",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@geoman-io/leaflet-geoman-free": "^2.20.8",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -27,6 +29,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -12,10 +12,12 @@ import sn.campusguide.campus.document.ValidateurCampus;
 import sn.campusguide.campus.persistance.SiteRepository;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -39,6 +41,12 @@ public class BrouillonService {
     public record SaisieLieu(String nom, String categorie, String description, String horaires, String photo, List<Integer> xy) {}
 
     public record SaisieDepart(String nom, List<Integer> xy) {}
+
+    /** Des modifications du graphe des allées, appliquées ensemble (tout ou rien). */
+    public record SaisieAllees(List<OperationsAllees.Operation> operations) {}
+
+    /** Le brouillon après le lot, et les lieux et départs dont la porte a dû être recalculée. */
+    public record ResultatAllees(Brouillon brouillon, List<String> portesRecalculees) {}
 
     private final BrouillonRepository brouillons;
     private final SiteRepository sitesPublies;
@@ -222,18 +230,41 @@ public class BrouillonService {
         });
     }
 
+    /** Applique les opérations dans l'ordre ; si l'une échoue, aucune n'est enregistrée. Une ligne de journal par lot. */
+    @Transactional
+    public ResultatAllees modifierAllees(String siteId, int revision, SaisieAllees s, String auteur) {
+        if (s.operations() == null || s.operations().isEmpty()) throw new DonneeInvalideException("Aucune modification à enregistrer.");
+        if (s.operations().size() > 500) throw new DonneeInvalideException("Trop de modifications d'un coup (500 au plus).");
+        var repares = new ArrayList<String>();
+        var b = modifierEtDecrire(siteId, revision, auteur, "ALLEES_MODIFIEES", null, p -> {
+            var avant = p.document();
+            repares.addAll(OperationsAllees.appliquer(p, s.operations()));
+            return ResumeGraphe.decrire(avant, p.document());
+        });
+        return new ResultatAllees(b, repares);
+    }
+
     // --- Mécanique commune --------------------------------------------------------------------------
 
     private Brouillon modifier(String siteId, int revision, String auteur, String action, String detail, Consumer<PlanEditable> changement) {
+        return modifierEtDecrire(siteId, revision, auteur, action, detail, p -> {
+            changement.accept(p);
+            return null;
+        });
+    }
+
+    /** Variante dont le détail du journal est calculé par le changement lui-même (résumé de ce qui a changé). */
+    private Brouillon modifierEtDecrire(String siteId, int revision, String auteur, String action, String detail,
+                                        Function<PlanEditable, String> changement) {
         var e = entite(siteId);
         if (e.getRevision() != revision)
             throw new ConflitException("Le brouillon a été modifié entre-temps" + (e.getModifiePar() != null ? " par " + e.getModifiePar() : "")
                     + ". Rechargez la page pour voir la dernière version, puis recommencez.");
         var p = new PlanEditable(documents.lire(e.getDocument()));
-        changement.accept(p);
+        var calcule = changement.apply(p);
         e.modifier(documents.texte(p.document()), auteur);
         brouillons.flush();   // la révision augmente ici (verrou optimiste) : on renvoie la nouvelle
-        journal.ecrire(auteur, siteId, action, detail);
+        journal.ecrire(auteur, siteId, action, calcule != null ? calcule : detail);
         return vue(e);
     }
 

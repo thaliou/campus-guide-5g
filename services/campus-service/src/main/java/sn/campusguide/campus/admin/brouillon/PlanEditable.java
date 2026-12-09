@@ -18,7 +18,7 @@ final class PlanEditable {
     final List<CampusDocument.Depart> departs;
     final List<CampusDocument.Lieu> lieux;
     final Map<String, CampusDocument.Noeud> noeuds;
-    final List<List<String>> aretes;
+    final List<CampusDocument.Arete> aretes;
 
     PlanEditable(CampusDocument d) {
         ecole = d.ecole();
@@ -27,7 +27,7 @@ final class PlanEditable {
         lieux = new ArrayList<>(d.lieux() != null ? d.lieux() : List.of());
         noeuds = new LinkedHashMap<>(d.noeuds() != null ? d.noeuds() : Map.of());
         aretes = new ArrayList<>();
-        if (d.aretes() != null) d.aretes().forEach(a -> aretes.add(List.copyOf(a)));
+        if (d.aretes() != null) aretes.addAll(d.aretes());
     }
 
     CampusDocument document() {
