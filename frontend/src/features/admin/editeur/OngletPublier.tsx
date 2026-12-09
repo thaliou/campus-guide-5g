@@ -74,9 +74,17 @@ export function OngletPublier() {
             <b>Publication impossible tant que ces points ne sont pas corrigés :</b>
             <ul>{etat.problemes.map((p) => <li key={p}>{p}</li>)}</ul>
             {etat.problemes.some((p) => p.includes('inaccessible')) && (
-              <p>Un lieu est accessible s'il est relié aux départs par les allées. Le tracé des allées arrive en phase 2 ;
-                en attendant, importez un campus.json qui les contient, ou placez le lieu près d'une allée existante (trait gris).</p>
+              <p>Un lieu est accessible s'il est relié aux départs par les allées, en respectant les sens uniques.
+                Tracez les allées manquantes dans l'onglet « Allées », ou vérifiez le sens des allées à sens unique.</p>
             )}
+          </div>
+        )}
+        {etat && !bloque && etat.avertissements.length > 0 && (
+          <div className="admin-avertissement admin-avertissements">
+            <b>À vérifier (la publication reste possible) :</b>
+            <ul>{etat.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>
+            <p>Dans le guide, l'option « Trajet accessible » dira aux visiteurs concernés qu'aucun trajet sans escaliers n'existe.
+              Pour y remédier, tracez une allée accessible (rampe, ascenseur) ou corrigez les attributs des allées.</p>
           </div>
         )}
         {etat && !bloque && etat.aPublier && (

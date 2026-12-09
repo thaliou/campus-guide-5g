@@ -149,7 +149,9 @@ export function CarteEditeur() {
         const choisi = (selection?.type === 'noeud' && selection.id === id) || fusion
         const classes = [portes.has(id) && 'porte', n.nom && 'nomme', choisi && 'choisi'].filter(Boolean).join(' ')
         const m = L.marker(ll(n.xy), {
-          icon: iconeNoeud(classes, n.nom), draggable: mode.type === 'aucun', title: n.nom ?? id, zIndexOffset: choisi ? 1000 : 500,
+          // Pendant un tracé, les points laissent passer le clic à geoman (qui s'y accroche), sinon le tracé ne démarre pas
+          icon: iconeNoeud(classes, n.nom), draggable: mode.type === 'aucun', interactive: !trace, title: n.nom ?? id,
+          zIndexOffset: choisi ? 1000 : 500,
         }).addTo(calque)
         m.on('click', () => {
           if (choixPorte) {

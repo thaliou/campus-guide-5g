@@ -49,6 +49,8 @@ export interface EtatPublication {
   aPublier: boolean
   /** Ce qui empêche de publier, en clair. Vide = publiable. */
   problemes: string[]
+  /** À vérifier, sans empêcher de publier (ex. lieu inaccessible sans escaliers). */
+  avertissements: string[]
   versions: Version[]
 }
 
