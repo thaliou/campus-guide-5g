@@ -263,6 +263,39 @@ class AdminIntegrationTest extends BaseIntegration {
                 .hasMessageContaining("ne peut être ni modifiée ni supprimée");
     }
 
+    @Test
+    void lesAttributsDesAlleesSontPubliesEtExportesSansToucherAuxAlleesSimples() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + revision(jeton, site), site), jeton, Map.of("operations", List.of(
+                Map.of("type", "modifier-aretes", "aretes", List.of(List.of("c", "b")), "escalier", true, "libelle", "Escalier du labo"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brouillon.document.aretes[1].escalier").value(true));
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+
+        var export = envoyer(get("/api/sites/{s}/export", site), null, null).andReturn().getResponse().getContentAsString();
+        assertThat(lire(export).get("aretes").toString())
+                .isEqualTo("[[\"a\",\"b\"],{\"de\":\"b\",\"a\":\"c\",\"escalier\":true,\"libelle\":\"Escalier du labo\"}]");
+        envoyer(get("/api/admin/journal?site=" + site), jeton, null)
+                .andExpect(jsonPath("$[?(@.action == 'ALLEES_MODIFIEES')].detail").value(hasItem("1 allée modifiée")));
+    }
+
+    @Test
+    void unLotEstAppliqueEnToutOuRien() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        int r = revision(jeton, site);
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + r, site), jeton, Map.of("operations", List.of(
+                Map.of("type", "deplacer-noeud", "noeud", "a", "xy", List.of(120, 110)),
+                Map.of("type", "supprimer-noeud", "noeud", "inconnu"))))
+                .andExpect(status().isNotFound());
+        envoyer(get("/api/admin/sites/{s}/brouillon", site), jeton, null)
+                .andExpect(jsonPath("$.revision").value(r))
+                .andExpect(jsonPath("$.document.noeuds.a.xy[0]").value(100));
+    }
+
     // --- Suppression d'un site ---------------------------------------------------------------------
 
     @Test

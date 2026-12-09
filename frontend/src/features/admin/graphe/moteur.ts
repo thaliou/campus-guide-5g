@@ -11,6 +11,11 @@ export type Operation =
   | { type: 'supprimer-noeud'; noeud: string }
   | { type: 'supprimer-aretes'; aretes: [string, string][] }
   | { type: 'fusionner-noeuds'; garde: string; absorbe: string }
+  | {
+    type: 'modifier-aretes'; aretes: [string, string][]
+    /** Absent = inchangé ; libellé vide = effacé ; inverser = retourner le sens (de ↔ a). */
+    escalier?: boolean; accessibleFauteuil?: boolean; sensUnique?: boolean; libelle?: string; inverser?: boolean
+  }
 
 /** Le graphe d'un brouillon, sous une forme facile à modifier (Map : l'ordre d'insertion des nœuds est conservé). */
 export interface Plan {
@@ -71,6 +76,7 @@ export function appliquer(p: Plan, operations: Operation[]): string[] {
       case 'supprimer-noeud': repares.push(...supprimerNoeud(p, op.noeud)); break
       case 'supprimer-aretes': repares.push(...supprimerAllees(p, op.aretes)); break
       case 'fusionner-noeuds': fusionnerNoeuds(p, op.garde, op.absorbe); break
+      case 'modifier-aretes': modifierAllees(p, op); break
       default: throw new ErreurGraphe('Opération inconnue : ' + (op as { type: string }).type)
     }
   }
@@ -285,6 +291,23 @@ function fusionnerNoeuds(p: Plan, garde: string, absorbe: string) {
   p.departs = p.departs.map((d) => (d.noeud === absorbe ? { ...d, noeud: garde } : d))
   p.noeuds.delete(absorbe)
   if (g.nom === undefined && a.nom !== undefined) p.noeuds.set(garde, { xy: g.xy, nom: a.nom })
+}
+
+function modifierAllees(p: Plan, op: Extract<Operation, { type: 'modifier-aretes' }>) {
+  if (!op.aretes || op.aretes.length === 0) throw new ErreurGraphe('Aucune allée sélectionnée.')
+  if (op.libelle != null && op.libelle.trim().length > 120) throw new ErreurGraphe('Le libellé ne doit pas dépasser 120 caractères.')
+  for (const [u, v] of op.aretes) {
+    const i = p.aretes.findIndex((x) => relie(x, u, v))
+    if (i < 0) throw new ErreurGraphe(`Allée inconnue : ${u} – ${v}`)
+    const x = p.aretes[i]
+    const escalier = op.escalier ?? x.escalier
+    // Retirer l'escalier rend l'allée accessible, sauf indication contraire
+    const fauteuil = op.accessibleFauteuil ?? ((x.escalier && !escalier) || x.accessibleFauteuil)
+    p.aretes[i] = normaliserArete({
+      de: op.inverser ? x.a : x.de, a: op.inverser ? x.de : x.a, escalier, accessibleFauteuil: fauteuil,
+      sensUnique: op.sensUnique ?? x.sensUnique, libelle: op.libelle != null ? op.libelle.trim() : x.libelle,
+    })
+  }
 }
 
 export function accrocher(p: Plan, x: number, y: number, tolerance: number): string {

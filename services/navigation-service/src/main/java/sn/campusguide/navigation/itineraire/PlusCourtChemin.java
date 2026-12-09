@@ -1,5 +1,7 @@
 package sn.campusguide.navigation.itineraire;
 
+import sn.campusguide.navigation.campus.Campus;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -25,17 +27,17 @@ public final class PlusCourtChemin {
      * @param aretes    allées praticables dans les deux sens
      * @return le chemin le plus court, ou vide si l'arrivée n'est pas atteignable
      */
-    public static Optional<Chemin> calculer(Map<String, int[]> positions, List<List<String>> aretes, String depart, String arrivee) {
+    public static Optional<Chemin> calculer(Map<String, int[]> positions, List<Campus.Arete> aretes, String depart, String arrivee) {
         if (!positions.containsKey(depart) || !positions.containsKey(arrivee)) return Optional.empty();
 
         // Liste d'adjacence ; poids = distance euclidienne
         Map<String, List<Voisin>> graphe = new HashMap<>();
         positions.keySet().forEach(n -> graphe.put(n, new ArrayList<>()));
         for (var a : aretes) {
-            int[] p = positions.get(a.get(0)), q = positions.get(a.get(1));
+            int[] p = positions.get(a.de()), q = positions.get(a.a());
             double d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-            graphe.get(a.get(0)).add(new Voisin(a.get(1), d));
-            graphe.get(a.get(1)).add(new Voisin(a.get(0), d));
+            graphe.get(a.de()).add(new Voisin(a.a(), d));
+            graphe.get(a.a()).add(new Voisin(a.de(), d));
         }
 
         Map<String, Double> dist = new HashMap<>();

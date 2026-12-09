@@ -24,10 +24,13 @@ public final class OperationsAllees {
      *   <li>{@code supprimer-noeud} : noeud</li>
      *   <li>{@code supprimer-aretes} : aretes ([[a, b], …])</li>
      *   <li>{@code fusionner-noeuds} : garde, absorbe</li>
+     *   <li>{@code modifier-aretes} : aretes, et les attributs à changer (escalier, accessibleFauteuil, sensUnique,
+     *       libelle ; absent = inchangé, libellé vide = effacé), inverser (retourne le sens)</li>
      * </ul>
      */
     public record Operation(String type, List<List<Integer>> points, Double tolerance, String noeud, List<Integer> xy, String nom,
-                            String garde, String absorbe, List<List<String>> aretes) {}
+                            String garde, String absorbe, List<List<String>> aretes,
+                            Boolean escalier, Boolean accessibleFauteuil, Boolean sensUnique, String libelle, Boolean inverser) {}
 
     private OperationsAllees() {}
 
@@ -51,6 +54,8 @@ public final class OperationsAllees {
                 case "supprimer-noeud" -> repares.addAll(Allees.supprimerNoeud(p, op.noeud()));
                 case "supprimer-aretes" -> repares.addAll(Allees.supprimerAllees(p, paires(op.aretes())));
                 case "fusionner-noeuds" -> Allees.fusionnerNoeuds(p, op.garde(), op.absorbe());
+                case "modifier-aretes" -> Allees.modifierAllees(p, paires(op.aretes()), op.escalier(), op.accessibleFauteuil(),
+                        op.sensUnique(), op.libelle(), Boolean.TRUE.equals(op.inverser()));
                 default -> throw new DonneeInvalideException("Opération inconnue : " + op.type());
             }
         }

@@ -11,7 +11,7 @@ export function OngletAllees() {
 
   if (mode.type === 'fusionner') return <Fusion />
   if (selection?.type === 'noeud' && doc.noeuds[selection.id]) return <FichePoint key={selection.id} id={selection.id} />
-  if (selection?.type === 'allee') return <FicheAllee key={selection.a + '|' + selection.b} a={selection.a} b={selection.b} />
+  if (selection?.type === 'aretes') return <FicheAllees key={selection.liste.map((x) => x.join('|')).join(',')} liste={selection.liste} />
 
   return (
     <div className="admin-pile">
@@ -30,7 +30,8 @@ export function OngletAllees() {
         </div>
       )}
       <p className="admin-aide">
-        {Object.keys(doc.noeuds).length} points, {doc.aretes.length} allées. Cliquez sur un point ou une allée pour le modifier ;
+        {Object.keys(doc.noeuds).length} points, {doc.aretes.length} allées. Cliquez sur un point ou une allée pour le modifier
+        (Maj+clic pour sélectionner plusieurs allées) ;
         glissez un point pour le déplacer (ses allées suivent). Les points cerclés de rouge sont des portes de lieux ou de départs.
       </p>
     </div>
@@ -120,33 +121,91 @@ function FichePoint({ id }: { id: string }) {
   )
 }
 
-function FicheAllee({ a, b }: { a: string; b: string }) {
+/** Valeur commune d'un attribut dans la sélection, ou « mixte ». */
+type Etat = boolean | 'mixte'
+const commun = (valeurs: boolean[]): Etat => (valeurs.every((v) => v === valeurs[0]) ? valeurs[0] : 'mixte')
+
+/** Case à trois états : cochée, décochée, ou « mixte » (indéterminée) quand la sélection n'est pas homogène. */
+function Case({ libelle, etat, desactivee, aide, onChange }: {
+  libelle: string; etat: Etat; desactivee?: boolean; aide?: string; onChange(v: boolean): void
+}) {
+  return (
+    <label className="admin-case" title={aide}>
+      <input type="checkbox" checked={etat === true} disabled={desactivee}
+        ref={(el) => { if (el) el.indeterminate = etat === 'mixte' }} onChange={(e) => onChange(e.target.checked)} />
+      {libelle}{etat === 'mixte' && <small> (mixte)</small>}
+    </label>
+  )
+}
+
+type Attributs = { escalier?: boolean; accessibleFauteuil?: boolean; sensUnique?: boolean; libelle?: string; inverser?: boolean }
+
+/** Une ou plusieurs allées : attributs modifiés ensemble, libellé, suppression. */
+function FicheAllees({ liste }: { liste: [string, string][] }) {
   const { doc, selectionner } = useEditeur()
   const envoyer = useEnvoiAllees()
   const [confirmer, setConfirmer] = useState(false)
-  const na = doc.noeuds[a], nb = doc.noeuds[b]
-  if (!na || !nb) return null
-  const pixels = Math.hypot(na.xy[0] - nb.xy[0], na.xy[1] - nb.xy[1])
-  const mpp = doc.carte?.metresParPixel
+  const toutes = doc.aretes.map(normaliserArete)
+  const choisies = liste
+    .map(([u, v]) => toutes.find((x) => (x.de === u && x.a === v) || (x.de === v && x.a === u)))
+    .filter((x): x is NonNullable<typeof x> => !!x)
+  const [libelle, setLibelle] = useState(() => (new Set(choisies.map((x) => x.libelle ?? '')).size === 1 ? choisies[0]?.libelle ?? '' : ''))
+  if (choisies.length === 0) return null
+
   const nom = (id: string) => doc.noeuds[id]?.nom ?? id
-  const portes = [...utilisateurs(doc, a), ...utilisateurs(doc, b)]
+  const longueur = (x: (typeof choisies)[number]) =>
+    Math.hypot(doc.noeuds[x.de].xy[0] - doc.noeuds[x.a].xy[0], doc.noeuds[x.de].xy[1] - doc.noeuds[x.a].xy[1])
+  const pixels = choisies.reduce((s, x) => s + longueur(x), 0)
+  const mpp = doc.carte?.metresParPixel
+  const paires = choisies.map((x) => [x.de, x.a] as [string, string])
+  const escalier = commun(choisies.map((x) => x.escalier))
+  const fauteuil = commun(choisies.map((x) => x.accessibleFauteuil))
+  const sens = commun(choisies.map((x) => x.sensUnique))
+  const portes = [...new Set(paires.flat())].flatMap((id) => utilisateurs(doc, id))
+  const plusieurs = choisies.length > 1
+  const titre = plusieurs ? `${choisies.length} allées sélectionnées` : `Allée ${nom(choisies[0].de)} → ${nom(choisies[0].a)}`
+  const modifier = (attrs: Attributs, succes: string) => envoyer([{ type: 'modifier-aretes', aretes: paires, ...attrs }], succes)
 
   const supprimer = async () => {
     setConfirmer(false)
-    if (await envoyer([{ type: 'supprimer-aretes', aretes: [[a, b]] }], 'Allée supprimée.')) selectionner(null)
+    if (await envoyer([{ type: 'supprimer-aretes', aretes: paires }], plusieurs ? 'Allées supprimées.' : 'Allée supprimée.')) selectionner(null)
   }
 
   return (
     <div className="admin-pile">
       <button type="button" className="lien" onClick={() => selectionner(null)}>← Allées</button>
-      <h3>Allée {nom(a)} – {nom(b)}</h3>
-      <p className="admin-aide">Longueur : {mpp ? `${Math.round(pixels * mpp)} m` : `${Math.round(pixels)} pixels (échelle non réglée)`}.</p>
-      <div className="admin-actions">
-        <button className="btn btn-contour danger" onClick={() => setConfirmer(true)}>Supprimer l'allée</button>
-      </div>
+      <h3>{titre}</h3>
+      <p className="admin-aide">
+        Longueur{plusieurs ? ' totale' : ''} : {mpp ? `${Math.round(pixels * mpp)} m` : `${Math.round(pixels)} pixels (échelle non réglée)`}.
+        {!plusieurs && " Maj+clic sur d'autres allées pour les modifier ensemble."}
+      </p>
+      <fieldset className="admin-attributs">
+        <legend>Attributs</legend>
+        <Case libelle="Escalier" etat={escalier} onChange={(v) => modifier({ escalier: v }, v ? 'Marqué escalier.' : 'Escalier retiré.')} />
+        <Case libelle="Accessible en fauteuil / poussette" etat={escalier === true ? false : fauteuil} desactivee={escalier === true}
+          aide={escalier === true ? "Un escalier n'est jamais accessible en fauteuil." : undefined}
+          onChange={(v) => modifier({ accessibleFauteuil: v }, v ? 'Marqué accessible.' : 'Marqué non accessible.')} />
+        <Case libelle="Sens unique" etat={sens} onChange={(v) => modifier({ sensUnique: v }, v ? 'Sens unique (voir la flèche).' : 'Double sens.')} />
+        {sens !== false && (
+          <button type="button" className="btn btn-petit btn-contour" onClick={() => modifier({ inverser: true }, 'Sens inversé.')}>Inverser le sens</button>
+        )}
+      </fieldset>
+      <form className="admin-formulaire"
+        onSubmit={(e) => { e.preventDefault(); modifier({ libelle }, libelle.trim() ? 'Libellé enregistré.' : 'Libellé effacé.') }}>
+        <label>Libellé (facultatif)
+          <input value={libelle} onChange={(e) => setLibelle(e.target.value)} maxLength={120} placeholder="Allée principale" />
+        </label>
+        <div className="admin-actions">
+          <button type="button" className="btn btn-contour danger" onClick={() => setConfirmer(true)}>
+            Supprimer {plusieurs ? `les ${choisies.length} allées` : "l'allée"}
+          </button>
+          <button className="btn btn-vert">Enregistrer le libellé</button>
+        </div>
+      </form>
       {confirmer && (
-        <Confirmation titre="Supprimer cette allée ?" libelle="Supprimer" danger onConfirmer={supprimer} onAnnuler={() => setConfirmer(false)}>
-          <p>Les itinéraires ne pourront plus l'emprunter. Ses extrémités disparaissent si plus aucune allée ni aucun lieu ne les utilise.</p>
+        <Confirmation titre={plusieurs ? `Supprimer ces ${choisies.length} allées ?` : 'Supprimer cette allée ?'} libelle="Supprimer" danger
+          onConfirmer={supprimer} onAnnuler={() => setConfirmer(false)}>
+          <p>Les itinéraires ne pourront plus les emprunter. Les points qui ne servent plus à rien disparaissent.</p>
           {portes.length > 0 && <p>Si la porte de {portes.join(', ')} se retrouve sans allée, elle sera recalculée sur l'allée la plus proche.</p>}
         </Confirmation>
       )}

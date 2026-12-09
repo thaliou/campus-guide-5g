@@ -100,6 +100,27 @@ final class Allees {
         if (g.nom() == null && a.nom() != null) p.noeuds.put(garde, new CampusDocument.Noeud(g.xy(), a.nom()));
     }
 
+    /**
+     * Modifie ensemble les attributs de plusieurs allées. Un attribut null reste tel quel ; un libellé vide est effacé.
+     * {@code inverser} retourne le sens (de ↔ a), utile pour un sens unique. Un escalier n'est jamais accessible en fauteuil.
+     */
+    static void modifierAllees(PlanEditable p, List<List<String>> aretes, Boolean escalier, Boolean accessibleFauteuil,
+                               Boolean sensUnique, String libelle, boolean inverser) {
+        if (aretes == null || aretes.isEmpty()) throw new DonneeInvalideException("Aucune allée sélectionnée.");
+        if (libelle != null && libelle.strip().length() > 120) throw new DonneeInvalideException("Le libellé ne doit pas dépasser 120 caractères.");
+        for (var e : aretes) {
+            int i = -1;
+            for (int k = 0; k < p.aretes.size() && i < 0; k++) if (p.aretes.get(k).relie(e.get(0), e.get(1))) i = k;
+            if (i < 0) throw new IntrouvableException("Allée inconnue : " + e.get(0) + " – " + e.get(1));
+            var x = p.aretes.get(i);
+            var esc = escalier != null ? escalier : x.escalier();
+            // Retirer l'escalier rend l'allée accessible, sauf indication contraire
+            var fauteuil = accessibleFauteuil != null ? accessibleFauteuil : (x.escalier() && !esc || x.accessibleFauteuil());
+            p.aretes.set(i, new Arete(inverser ? x.a() : x.de(), inverser ? x.de() : x.a(), esc, fauteuil,
+                    sensUnique != null ? sensUnique : x.sensUnique(), libelle != null ? libelle.strip() : x.libelle()));
+        }
+    }
+
     /** Le nœud où s'accroche un point : nœud proche, sinon point d'une allée proche (coupée), sinon nouveau nœud. */
     static String accrocher(PlanEditable p, int x, int y, double tolerance) {
         String procheNoeud = null;

@@ -15,7 +15,8 @@ export type Mode =
 export type Selection =
   | { type: 'lieu' | 'depart'; id: string }
   | { type: 'noeud'; id: string }
-  | { type: 'allee'; a: string; b: string }
+  /** Une ou plusieurs allées (Maj+clic pour en ajouter), modifiées ensemble. */
+  | { type: 'aretes'; liste: [string, string][] }
   | null
 
 /** Lieu ou départ en cours de création : position choisie, fiche pas encore enregistrée. */

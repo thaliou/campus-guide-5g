@@ -31,8 +31,8 @@ class ItineraireServiceTest {
                         new Campus.Lieu("ile", "Île", "ile"),
                         new Campus.Lieu("ici", "Accueil", "entree")),
                 n,
-                List.of(List.of("entree", "carrefour"), List.of("carrefour", "biblio"),
-                        List.of("entree", "detour"), List.of("detour", "biblio")));
+                List.of(Campus.Arete.simple("entree", "carrefour"), Campus.Arete.simple("carrefour", "biblio"),
+                        Campus.Arete.simple("entree", "detour"), Campus.Arete.simple("detour", "biblio")));
     }
 
     @Test

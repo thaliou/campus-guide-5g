@@ -147,3 +147,17 @@ path.admin-allee { cursor:pointer; }
   .admin-contenu { padding:16px; }
   .admin-table { display:block; overflow-x:auto; }
 }
+
+/* Allées : flèche de sens unique, légende */
+.admin-fleche { background:none; border:0; pointer-events:none; }
+.admin-fleche svg { width:16px; height:16px; display:block; overflow:visible; }
+.admin-fleche path { fill:#fff; stroke:#111827; stroke-width:1.5; stroke-linejoin:round; }
+.admin-legende { background:rgba(255,255,255,.95); border-radius:10px; box-shadow:var(--ombre); padding:8px 10px; font-size:12px;
+  display:flex; flex-direction:column; gap:3px; color:var(--encre); }
+.admin-legende span { display:flex; align-items:center; gap:7px; }
+.admin-legende i { display:inline-block; width:22px; height:0; border-top:4px solid #334155; font-style:normal; }
+.admin-legende i.escalier { border-top:4px dashed #C2410C; }
+.admin-legende i.non-accessible { border-top-color:#7C3AED; }
+.admin-legende i.sens { border:0; height:auto; text-align:center; font-size:11px; }
+.admin-legende i.porte { width:10px; height:10px; border:2.5px solid var(--rouge); border-radius:50%; background:#fff; margin:0 6px; }
+.admin-attributs .btn { align-self:flex-start; }

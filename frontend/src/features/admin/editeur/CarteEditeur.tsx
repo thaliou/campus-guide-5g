@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { versLL, versPixel } from '../../../shared/carte/coordonnees'
 import { PlanCampus } from '../../../shared/carte/PlanCampus'
 import { cheminRessource } from '../../../shared/donnees/ressources'
-import type { Carte, Point } from '../../../shared/donnees/types'
+import type { Arete, Carte, Point } from '../../../shared/donnees/types'
 import { api } from '../api'
 import { normaliserArete } from '../../../shared/donnees/aretes'
 import { position, useEditeur } from './contexte'
@@ -26,6 +26,13 @@ const iconeNoeud = (classes: string, nom: string | undefined) => L.divIcon({
   iconAnchor: [6, 6],
   html: `<div class="admin-noeud ${classes}"><span></span>${nom ? `<b>${echapper(nom)}</b>` : ''}</div>`,
 })
+
+/** Couleur et trait d'une allée selon ses attributs (voir la légende). */
+function styleAllee(a: Arete): L.PolylineOptions {
+  if (a.escalier) return { color: '#C2410C', weight: 5, dashArray: '9 6' }
+  if (!a.accessibleFauteuil) return { color: '#7C3AED', weight: 5 }
+  return { color: '#334155', weight: 5 }
+}
 
 /** Accrochage : 10 pixels à l'écran, quel que soit le zoom. */
 const PIXELS_ACCROCHE = 10
@@ -75,19 +82,57 @@ export function CarteEditeur() {
     // Pixels du plan correspondant à 10 pixels d'écran (CRS.Simple : 1 pixel du plan = 2^zoom pixels d'écran)
     const tolerance = () => PIXELS_ACCROCHE / Math.pow(2, map.getZoom())
 
-    // Allées : repère discret, ou objets modifiables dans l'onglet Allées
-    for (const { de: a, a: b } of doc.aretes.map(normaliserArete)) {
+    const nettoyages: (() => void)[] = []
+    const nettoyer = () => nettoyages.forEach((f) => f())
+
+    // Allées : repère discret, ou objets modifiables (et colorés selon leurs attributs) dans l'onglet Allées
+    const choisies = selection?.type === 'aretes' ? selection.liste : []
+    const estChoisie = (a: string, b: string) => choisies.some(([u, v]) => (u === a && v === b) || (u === b && v === a))
+    for (const arete of doc.aretes.map(normaliserArete)) {
+      const { de: a, a: b } = arete
       const na = doc.noeuds[a], nb = doc.noeuds[b]
       if (!na || !nb) continue
       if (!enAllees) {
         L.polyline([ll(na.xy), ll(nb.xy)], { color: '#64748B', weight: 2, opacity: 0.45, interactive: false }).addTo(calque)
         continue
       }
-      const choisie = selection?.type === 'allee' && ((selection.a === a && selection.b === b) || (selection.a === b && selection.b === a))
-      L.polyline([ll(na.xy), ll(nb.xy)], {
-        color: choisie ? '#C77D16' : '#334155', weight: choisie ? 7 : 5, opacity: 0.85, interactive: mode.type === 'aucun',
-        className: 'admin-allee',
-      }).addTo(calque).on('click', () => selectionner({ type: 'allee', a, b }))
+      const choisie = estChoisie(a, b)
+      const style = styleAllee(arete)
+      if (choisie) L.polyline([ll(na.xy), ll(nb.xy)], { color: '#C77D16', weight: 11, opacity: 0.55, interactive: false }).addTo(calque)
+      L.polyline([ll(na.xy), ll(nb.xy)], { ...style, opacity: 0.9, interactive: mode.type === 'aucun', className: 'admin-allee' })
+        .addTo(calque)
+        .on('click', (e: L.LeafletMouseEvent) => {
+          // Maj+clic : ajouter ou retirer l'allée de la sélection
+          if (e.originalEvent.shiftKey && selection?.type === 'aretes') {
+            const liste = estChoisie(a, b) ? choisies.filter(([u, v]) => !((u === a && v === b) || (u === b && v === a))) : [...choisies, [a, b] as [string, string]]
+            selectionner(liste.length ? { type: 'aretes', liste } : null)
+          } else selectionner({ type: 'aretes', liste: [[a, b]] })
+        })
+      if (arete.sensUnique) {
+        // Flèche au milieu, dans le sens de → a (y du plan vers le bas, comme l'écran)
+        const angle = (Math.atan2(nb.xy[1] - na.xy[1], nb.xy[0] - na.xy[0]) * 180) / Math.PI
+        L.marker(ll([(na.xy[0] + nb.xy[0]) / 2, (na.xy[1] + nb.xy[1]) / 2]), {
+          icon: L.divIcon({ className: 'admin-fleche', iconSize: [16, 16], iconAnchor: [8, 8],
+            html: `<svg viewBox="-8 -8 16 16" style="transform:rotate(${angle}deg)" aria-hidden="true"><path d="M-5 -6 L6 0 L-5 6 Z"/></svg>` }),
+          interactive: false, keyboard: false, snapIgnore: true,
+        }).addTo(calque)
+      }
+    }
+
+    if (enAllees) {
+      const legende = new L.Control({ position: 'bottomleft' })
+      legende.onAdd = () => {
+        const div = L.DomUtil.create('div', 'admin-legende')
+        div.innerHTML = '<b>Allées</b>'
+          + '<span><i class="normale"></i>praticable par tous</span>'
+          + '<span><i class="escalier"></i>escalier</span>'
+          + '<span><i class="non-accessible"></i>non accessible en fauteuil</span>'
+          + '<span><i class="sens">▶</i>sens unique</span>'
+          + '<span><i class="porte"></i>porte d’un lieu ou départ</span>'
+        return div
+      }
+      legende.addTo(map)
+      nettoyages.push(() => legende.remove())
     }
 
     if (enAllees) {
@@ -164,15 +209,16 @@ export function CarteEditeur() {
       }
       map.on('pm:create', surTrace)
       document.addEventListener('keydown', surTouche)
-      return () => {
+      nettoyages.push(() => {
         document.removeEventListener('keydown', surTouche)
         map.off('pm:create', surTrace)
         map.pm.disableDraw()
         map.doubleClickZoom.enable()
-      }
+      })
+      return nettoyer
     }
 
-    if (mode.type === 'aucun' || mode.type === 'fusionner') return
+    if (mode.type === 'aucun' || mode.type === 'fusionner') return nettoyer
     map.getContainer().classList.add('en-placement')
     const auClic = (e: L.LeafletMouseEvent) => {
       const [x, y] = versPixel(carte, e.latlng)
@@ -185,10 +231,11 @@ export function CarteEditeur() {
       }
     }
     map.on('click', auClic)
-    return () => {
+    nettoyages.push(() => {
       map.off('click', auClic)
       map.getContainer().classList.remove('en-placement')
-    }
+    })
+    return nettoyer
   }, [carte, doc, mode, selection, nouveau, siteId, enAllees, executer, envoyer, setMode, setNouveau, selectionner])
 
   if (!carte) {
