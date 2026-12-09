@@ -23,8 +23,8 @@ public class ItineraireService {
         this.client = client;
     }
 
-    public Itineraire itineraire(String siteId, String idDepart, String idLieu) {
-        return calculer(client.campus(siteId), idDepart, idLieu);
+    public Itineraire itineraire(String siteId, String idDepart, String idLieu, boolean sansEscaliers) {
+        return calculer(client.campus(siteId), idDepart, idLieu, sansEscaliers);
     }
 
     /** Trajets impossibles « départ → lieu » : vide si tous les lieux sont atteignables depuis chaque départ. */
@@ -40,6 +40,11 @@ public class ItineraireService {
     }
 
     static Itineraire calculer(Campus campus, String idDepart, String idLieu) {
+        return calculer(campus, idDepart, idLieu, false);
+    }
+
+    /** @param sansEscaliers trajet accessible : seulement les allées praticables en fauteuil ou avec une poussette */
+    static Itineraire calculer(Campus campus, String idDepart, String idLieu, boolean sansEscaliers) {
         var dep = campus.departs().stream().filter(d -> d.id().equals(idDepart)).findFirst()
                 .orElseThrow(() -> new IntrouvableException("Départ inconnu : " + idDepart));
         var lieu = campus.lieux().stream().filter(l -> l.id().equals(idLieu)).findFirst()
@@ -48,7 +53,7 @@ public class ItineraireService {
         var repLieu = new Repere(lieu.id(), lieu.nom());
 
         var positions = positions(campus);
-        var trouve = PlusCourtChemin.calculer(positions, campus.aretes(), dep.noeud(), lieu.noeud());
+        var trouve = PlusCourtChemin.calculer(positions, campus.aretes(), dep.noeud(), lieu.noeud(), sansEscaliers);
         if (trouve.isEmpty()) return new Itineraire(repDep, repLieu, false, List.of(), 0, 0, List.of());
         var chemin = trouve.get();
 

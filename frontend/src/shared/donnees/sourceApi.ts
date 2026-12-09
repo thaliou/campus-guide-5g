@@ -23,6 +23,7 @@ export const sourceApi: SourceDonnees = {
   sites: () => lire('api/sites'),
   site: (s) => lire(`api/sites/${q(s)}`),
   siteComplet: (s) => lire(`api/sites/${q(s)}/export`),
-  itineraire: (s, d, l) => lire(`api/navigation/sites/${q(s)}/itineraire?depart=${q(d)}&lieu=${q(l)}`),
+  itineraire: (s, d, l, o) =>
+    lire(`api/navigation/sites/${q(s)}/itineraire?depart=${q(d)}&lieu=${q(l)}${o?.sansEscaliers ? '&sansEscaliers=true' : ''}`),
   trajetsImpossibles: (s) => lire(`api/navigation/sites/${q(s)}/controle`),
 }

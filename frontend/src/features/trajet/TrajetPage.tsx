@@ -10,23 +10,35 @@ import type { Itineraire } from '../../shared/donnees/types'
 import { Icone } from '../../shared/ui/Icone'
 import { Photo } from '../../shared/ui/Photo'
 
+// Option « Trajet accessible » retenue pour la visite (onglet du navigateur)
+const CLE_ACCESSIBLE = 'guide-trajet-accessible'
+const lireAccessible = () => {
+  try { return sessionStorage.getItem(CLE_ACCESSIBLE) === '1' } catch { return false }
+}
+
 export function TrajetPage() {
   const { id = '' } = useParams()
   const { site, campus, depart } = useSite()
   const naviguer = useNavigate()
   const lieu = campus.lieux.find((l) => l.id === id)
   const [resultat, setResultat] = useState<{ cle: string; itineraire?: Itineraire; erreur?: string } | null>(null)
+  const [accessible, setAccessible] = useState(lireAccessible)
 
-  const cle = `${site.id}:${depart?.id}>${lieu?.id}`
+  const cle = `${site.id}:${depart?.id}>${lieu?.id}:${accessible}`
   useEffect(() => {
     if (!depart || !lieu) return
     let annule = false
-    source.itineraire(site.id, depart.id, lieu.id).then(
+    source.itineraire(site.id, depart.id, lieu.id, { sansEscaliers: accessible }).then(
       (itineraire) => { if (!annule) setResultat({ cle, itineraire }) },
       (e: Error) => { if (!annule) setResultat({ cle, erreur: e.message }) },
     )
     return () => { annule = true }
-  }, [cle, site, depart, lieu])
+  }, [cle, site, depart, lieu, accessible])
+
+  const choisirAccessible = (v: boolean) => {
+    setAccessible(v)
+    try { sessionStorage.setItem(CLE_ACCESSIBLE, v ? '1' : '') } catch { /* réglage non conservé */ }
+  }
 
   // Ne pas afficher le résultat d'un trajet précédent pendant le calcul du suivant
   const it = resultat?.cle === cle ? resultat.itineraire : undefined
@@ -52,9 +64,20 @@ export function TrajetPage() {
     <section className="conteneur page">
       <div className="trajet-entete"><small>Itinéraire</small><h1>{depart.nom} → {lieu.nom}</h1></div>
       <PlanCampus carte={campus.carte} dessiner={dessiner} />
+      <label className="option-accessible">
+        <input type="checkbox" checked={accessible} onChange={(e) => choisirAccessible(e.target.checked)} />
+        <span>Trajet accessible <small>(fauteuil, poussette)</small></span>
+      </label>
 
       {erreur && <div className="alerte">Impossible de calculer l'itinéraire : {erreur}</div>}
-      {it && !it.trouve && (
+      {it && !it.trouve && accessible && (
+        <div className="alerte">
+          Aucun trajet accessible en fauteuil ou avec une poussette entre « {depart.nom} » et « {lieu.nom} » :
+          tous les chemins passent par un escalier ou une allée non accessible. Décochez « Trajet accessible » pour voir
+          le trajet le plus court.
+        </div>
+      )}
+      {it && !it.trouve && !accessible && (
         <div className="alerte">
           Désolé, aucun chemin n'a été trouvé entre « {depart.nom} » et « {lieu.nom} ». Le plan des allées est
           incomplet : merci de prévenir les organisateurs.

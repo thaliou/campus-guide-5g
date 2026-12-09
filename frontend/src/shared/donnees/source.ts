@@ -1,6 +1,7 @@
 import { cheminsDuSite } from './ressources'
 import { sourceApi } from './sourceApi'
 import { sourceStatique } from './sourceStatique'
+import type { OptionsItineraire } from './itineraire'
 import type { CampusApercu, CampusDocument, Itineraire, SiteResume } from './types'
 
 /**
@@ -15,7 +16,8 @@ export interface SourceDonnees {
   site(siteId: string): Promise<CampusApercu>
   /** Le campus.json complet du site, graphe compris (mode édition). */
   siteComplet(siteId: string): Promise<CampusDocument>
-  itineraire(siteId: string, idDepart: string, idLieu: string): Promise<Itineraire>
+  /** Plus court chemin (sens uniques respectés) ; options.sansEscaliers : trajet accessible (fauteuil, poussette). */
+  itineraire(siteId: string, idDepart: string, idLieu: string, options?: OptionsItineraire): Promise<Itineraire>
   /** Trajets « départ → lieu » impossibles dans le site ; vide si son graphe est connexe. */
   trajetsImpossibles(siteId: string): Promise<string[]>
 }
