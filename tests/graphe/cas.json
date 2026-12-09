@@ -1973,6 +1973,355 @@
         }
       ],
       "erreur": "Lieu inconnu"
+    },
+    {
+      "nom": "restaurer un état du graphe (annuler) : nœuds, allées et portes",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "c"
+          },
+          {
+            "id": "y",
+            "nom": "Y",
+            "noeud": "b"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "restaurer-graphe",
+          "graphe": {
+            "noeuds": {
+              "a": {
+                "xy": [
+                  0,
+                  0
+                ]
+              },
+              "b": {
+                "xy": [
+                  100,
+                  0
+                ]
+              },
+              "d": {
+                "xy": [
+                  300,
+                  0
+                ]
+              }
+            },
+            "aretes": [
+              [
+                "a",
+                "b"
+              ],
+              {
+                "de": "b",
+                "a": "d",
+                "sensUnique": true
+              }
+            ],
+            "portes": {
+              "lieux": {
+                "x": {
+                  "noeud": "d",
+                  "porteManuelle": true
+                }
+              },
+              "departs": {}
+            }
+          }
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "d": {
+            "xy": [
+              300,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          {
+            "de": "b",
+            "a": "d",
+            "sensUnique": true
+          }
+        ],
+        "lieux": {
+          "x": {
+            "noeud": "d",
+            "porteManuelle": true
+          },
+          "y": {
+            "noeud": "b",
+            "porteManuelle": false
+          }
+        }
+      }
+    },
+    {
+      "nom": "restaurer : une porte dont le nœud a disparu est rattachée automatiquement",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "c"
+          },
+          {
+            "id": "y",
+            "nom": "Y",
+            "noeud": "b"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "restaurer-graphe",
+          "graphe": {
+            "noeuds": {
+              "a": {
+                "xy": [
+                  0,
+                  0
+                ]
+              },
+              "d": {
+                "xy": [
+                  300,
+                  0
+                ]
+              }
+            },
+            "aretes": [
+              [
+                "a",
+                "d"
+              ]
+            ],
+            "portes": {
+              "lieux": {
+                "x": {
+                  "noeud": "d"
+                }
+              },
+              "departs": {}
+            }
+          }
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "d": {
+            "xy": [
+              300,
+              0
+            ]
+          },
+          "porte-lieu-y": {
+            "xy": [
+              100,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "porte-lieu-y"
+          ],
+          [
+            "porte-lieu-y",
+            "d"
+          ]
+        ],
+        "lieux": {
+          "x": {
+            "noeud": "d",
+            "porteManuelle": false
+          },
+          "y": {
+            "noeud": "porte-lieu-y",
+            "porteManuelle": false
+          }
+        },
+        "portesRecalculees": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "nom": "erreur : restaurer un état avec une allée vers un point inconnu",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              0
+            ]
+          },
+          "b": {
+            "xy": [
+              100,
+              0
+            ]
+          },
+          "c": {
+            "xy": [
+              200,
+              0
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "lieux": [
+          {
+            "id": "x",
+            "nom": "X",
+            "noeud": "c"
+          },
+          {
+            "id": "y",
+            "nom": "Y",
+            "noeud": "b"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "type": "restaurer-graphe",
+          "graphe": {
+            "noeuds": {
+              "a": {
+                "xy": [
+                  0,
+                  0
+                ]
+              }
+            },
+            "aretes": [
+              [
+                "a",
+                "zzz"
+              ]
+            ],
+            "portes": {
+              "lieux": {},
+              "departs": {}
+            }
+          }
+        }
+      ],
+      "erreur": "point inconnu"
     }
   ]
 }

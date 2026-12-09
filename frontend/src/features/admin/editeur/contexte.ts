@@ -1,6 +1,8 @@
 import { createContext, use } from 'react'
 import type { Point } from '../../../shared/donnees/types'
 import type { Brouillon, DocumentBrouillon } from '../api'
+import type { Operation } from '../graphe/moteur'
+import type { EtatEnregistrement } from './useGrapheLocal'
 
 /** Ce que fait un clic sur la carte. */
 export type Mode =
@@ -34,6 +36,15 @@ export interface ValeurEditeur {
   executer(f: (revision: number) => Promise<Brouillon>, succes?: string): Promise<boolean>
   /** Affiche un message d'information (après coup, ex. portes recalculées). */
   annoncer(texte: string): void
+  /** Modifie le graphe : tout de suite à l'écran, enregistré avec le prochain lot. Faux si la modification est impossible. */
+  modifierGraphe(ops: Operation[], succes: string): boolean
+  annuler(): void
+  retablir(): void
+  peutAnnuler: boolean
+  peutRetablir: boolean
+  enregistrement: EtatEnregistrement
+  /** Relit le brouillon du serveur (abandonne ce qui n'est pas enregistré). */
+  recharger(): void
   mode: Mode
   setMode(m: Mode): void
   selection: Selection

@@ -2,8 +2,11 @@ package sn.campusguide.campus.admin.brouillon;
 
 import sn.campusguide.campus.admin.DonneeInvalideException;
 
+import sn.campusguide.campus.document.CampusDocument;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -27,12 +30,22 @@ public final class OperationsAllees {
      *   <li>{@code modifier-aretes} : aretes, et les attributs à changer (escalier, accessibleFauteuil, sensUnique,
      *       libelle ; absent = inchangé, libellé vide = effacé), inverser (retourne le sens)</li>
      *   <li>{@code porte} : cible (lieu ou depart), id, et noeud, ou arete + xy (point de l'allée), ou auto</li>
+     *   <li>{@code restaurer-graphe} : graphe (nœuds, allées, portes) — annuler / rétablir dans l'éditeur</li>
      * </ul>
      */
     public record Operation(String type, List<List<Integer>> points, Double tolerance, String noeud, List<Integer> xy, String nom,
                             String garde, String absorbe, List<List<String>> aretes,
                             Boolean escalier, Boolean accessibleFauteuil, Boolean sensUnique, String libelle, Boolean inverser,
-                            String cible, String id, List<String> arete, Boolean auto) {}
+                            String cible, String id, List<String> arete, Boolean auto, EtatGraphe graphe) {}
+
+    /** Une porte dans un état du graphe : son nœud, et si elle a été choisie à la main. */
+    public record EtatPorte(String noeud, Boolean porteManuelle) {}
+
+    /** Les portes des lieux et des départs, par identifiant. */
+    public record EtatPortes(Map<String, EtatPorte> lieux, Map<String, EtatPorte> departs) {}
+
+    /** Un état complet du graphe : ce que l'éditeur rétablit quand on annule ou refait une modification. */
+    public record EtatGraphe(Map<String, CampusDocument.Noeud> noeuds, List<CampusDocument.Arete> aretes, EtatPortes portes) {}
 
     private OperationsAllees() {}
 
@@ -58,6 +71,7 @@ public final class OperationsAllees {
                 case "fusionner-noeuds" -> Allees.fusionnerNoeuds(p, op.garde(), op.absorbe());
                 case "modifier-aretes" -> Allees.modifierAllees(p, paires(op.aretes()), op.escalier(), op.accessibleFauteuil(),
                         op.sensUnique(), op.libelle(), Boolean.TRUE.equals(op.inverser()));
+                case "restaurer-graphe" -> repares.addAll(Allees.restaurer(p, op.graphe()));
                 case "porte" -> Portes.choisir(p, op.cible(), op.id(), op.noeud(), op.arete(),
                         op.xy() != null ? List.of(dansLePlan(p, op.xy())[0], dansLePlan(p, op.xy())[1]) : null, Boolean.TRUE.equals(op.auto()));
                 default -> throw new DonneeInvalideException("Opération inconnue : " + op.type());

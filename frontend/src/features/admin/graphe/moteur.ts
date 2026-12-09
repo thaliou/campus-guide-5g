@@ -18,6 +18,28 @@ export type Operation =
   }
   /** Porte choisie à la main (un point, ou un point d'une allée), ou retour au rattachement automatique (auto). */
   | { type: 'porte'; cible: 'lieu' | 'depart'; id: string; noeud?: string; arete?: [string, string]; xy?: Point; auto?: boolean }
+  /** Rétablit un état complet du graphe et des portes (annuler / rétablir). */
+  | { type: 'restaurer-graphe'; graphe: EtatGraphe }
+
+/** Une porte dans un état du graphe. */
+export interface EtatPorte { noeud: string; porteManuelle?: boolean }
+
+/** Un état complet du graphe : nœuds, allées, portes des lieux et départs (sans leurs fiches ni leurs positions). */
+export interface EtatGraphe {
+  noeuds: Record<string, Noeud>
+  aretes: AreteFichier[]
+  portes: { lieux: Record<string, EtatPorte>; departs: Record<string, EtatPorte> }
+}
+
+/** L'état du graphe d'un brouillon, pour pouvoir y revenir. */
+export function instantane(g: Graphe): EtatGraphe {
+  const porte = (x: Lieu | Depart): [string, EtatPorte] => [x.id, { noeud: x.noeud, ...(x.porteManuelle && { porteManuelle: true }) }]
+  return {
+    noeuds: structuredClone(g.noeuds),
+    aretes: structuredClone(g.aretes),
+    portes: { lieux: Object.fromEntries((g.lieux ?? []).map(porte)), departs: Object.fromEntries((g.departs ?? []).map(porte)) },
+  }
+}
 
 /** Le graphe d'un brouillon, sous une forme facile à modifier (Map : l'ordre d'insertion des nœuds est conservé). */
 export interface Plan {
@@ -79,6 +101,7 @@ export function appliquer(p: Plan, operations: Operation[]): string[] {
       case 'supprimer-aretes': repares.push(...supprimerAllees(p, op.aretes)); break
       case 'fusionner-noeuds': fusionnerNoeuds(p, op.garde, op.absorbe); break
       case 'modifier-aretes': modifierAllees(p, op); break
+      case 'restaurer-graphe': repares.push(...restaurer(p, op.graphe)); break
       case 'porte': choisirPorte(p, { ...op, xy: op.xy ? dansLePlan(p, op.xy) : undefined }); break
       default: throw new ErreurGraphe('Opération inconnue : ' + (op as { type: string }).type)
     }
@@ -196,6 +219,27 @@ export function liberer(p: Plan, noeud: string | undefined) {
   p.aretes.splice(p.aretes.indexOf(e2), 1)
   if (!existe(p, autre1, autre2)) p.aretes.splice(Math.min(place, p.aretes.length), 0, fusion)
   p.noeuds.delete(noeud)
+}
+
+/** Rétablit un état du graphe ; une porte absente ou dont le nœud n'existe plus est rattachée automatiquement. */
+function restaurer(p: Plan, g: EtatGraphe): string[] {
+  if (!g || !g.noeuds || !g.aretes) throw new ErreurGraphe('État du graphe incomplet.')
+  for (const [id, n] of Object.entries(g.noeuds))
+    if (!n || !Array.isArray(n.xy) || n.xy.length !== 2 || n.xy.some((v) => v == null))
+      throw new ErreurGraphe(`État du graphe : point « ${id} » sans position.`)
+  const aretes = g.aretes.map(normaliserArete)
+  if (aretes.some((a) => !(a.de in g.noeuds) || !(a.a in g.noeuds))) throw new ErreurGraphe('État du graphe : allée vers un point inconnu.')
+  const avant = positions(p)
+  p.noeuds = new Map(Object.entries(structuredClone(g.noeuds)))
+  p.aretes = aretes
+  const appliquerPorte = <T extends Lieu | Depart>(x: T, e: EtatPorte | undefined): T => {
+    if (!e || !e.noeud || !p.noeuds.has(e.noeud)) return x
+    const r = { ...sansPorte(x), noeud: e.noeud }
+    return e.porteManuelle ? { ...r, porteManuelle: true } : r
+  }
+  p.lieux = p.lieux.map((l) => appliquerPorte(l, g.portes?.lieux?.[l.id]))
+  p.departs = p.departs.map((d) => appliquerPorte(d, g.portes?.departs?.[d.id]))
+  return reparer(p, avant)
 }
 
 /** Porte choisie à la main (marquée porteManuelle), ou retour au rattachement automatique. Voir Portes.choisir (Java). */

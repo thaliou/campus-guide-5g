@@ -121,6 +121,40 @@ final class Allees {
         }
     }
 
+    /**
+     * Rétablit un état complet du graphe (annuler / rétablir dans l'éditeur) : nœuds, allées, et portes des lieux et
+     * départs. Les fiches et positions des lieux et départs ne changent pas. Une porte absente de l'état, ou dont le nœud
+     * n'existe plus, est rattachée automatiquement.
+     *
+     * @return les lieux et départs rattachés à nouveau
+     */
+    static List<String> restaurer(PlanEditable p, OperationsAllees.EtatGraphe g) {
+        if (g == null || g.noeuds() == null || g.aretes() == null) throw new DonneeInvalideException("État du graphe incomplet.");
+        for (var e : g.noeuds().entrySet()) {
+            var xy = e.getValue() == null ? null : e.getValue().xy();
+            if (xy == null || xy.size() != 2 || xy.stream().anyMatch(java.util.Objects::isNull))
+                throw new DonneeInvalideException("État du graphe : point « " + e.getKey() + " » sans position.");
+        }
+        for (var a : g.aretes())
+            if (a == null || !g.noeuds().containsKey(a.de()) || !g.noeuds().containsKey(a.a()))
+                throw new DonneeInvalideException("État du graphe : allée vers un point inconnu.");
+        var avant = positions(p);
+        p.noeuds.clear();
+        p.noeuds.putAll(g.noeuds());
+        p.aretes.clear();
+        p.aretes.addAll(g.aretes());
+        var portes = g.portes();
+        p.lieux.replaceAll(l -> {
+            var e = portes == null || portes.lieux() == null ? null : portes.lieux().get(l.id());
+            return e != null && e.noeud() != null && p.noeuds.containsKey(e.noeud()) ? l.avecPorte(e.noeud(), Boolean.TRUE.equals(e.porteManuelle())) : l;
+        });
+        p.departs.replaceAll(d -> {
+            var e = portes == null || portes.departs() == null ? null : portes.departs().get(d.id());
+            return e != null && e.noeud() != null && p.noeuds.containsKey(e.noeud()) ? d.avecPorte(e.noeud(), Boolean.TRUE.equals(e.porteManuelle())) : d;
+        });
+        return Portes.reparer(p, avant);
+    }
+
     /** Le nœud où s'accroche un point : nœud proche, sinon point d'une allée proche (coupée), sinon nouveau nœud. */
     static String accrocher(PlanEditable p, int x, int y, double tolerance) {
         String procheNoeud = null;

@@ -6,7 +6,7 @@ import { useEnvoiAllees } from './useEnvoiAllees'
 
 /** Le graphe des allées : tracer, fusionner, sélectionner un point ou une allée. */
 export function OngletAllees() {
-  const { doc, mode, setMode, selection, selectionner } = useEditeur()
+  const { doc, mode, setMode, selection, selectionner, annuler, retablir, peutAnnuler, peutRetablir } = useEditeur()
   if (!doc.carte) return <p className="admin-aide">Importez d'abord le plan du site.</p>
 
   if (mode.type === 'fusionner') return <Fusion />
@@ -29,6 +29,10 @@ export function OngletAllees() {
           <button className="btn btn-contour" onClick={() => { selectionner(null); setMode({ type: 'fusionner' }) }}>Fusionner deux points</button>
         </div>
       )}
+      <div className="admin-actions">
+        <button className="btn btn-petit btn-contour" onClick={annuler} disabled={!peutAnnuler} title="Ctrl+Z">↶ Annuler</button>
+        <button className="btn btn-petit btn-contour" onClick={retablir} disabled={!peutRetablir} title="Ctrl+Y">↷ Rétablir</button>
+      </div>
       <p className="admin-aide">
         {Object.keys(doc.noeuds).length} points, {doc.aretes.length} allées. Cliquez sur un point ou une allée pour le modifier
         (Maj+clic pour sélectionner plusieurs allées) ;
