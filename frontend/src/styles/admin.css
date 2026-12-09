@@ -97,6 +97,8 @@
 .admin-dialogue h2 { margin:0 0 8px; font-size:19px; }
 .admin-dialogue p { margin:6px 0; color:var(--gris); }
 .admin-dialogue .admin-actions { justify-content:flex-end; margin-top:16px; }
+.admin-confirmation-saisie { display:flex; flex-direction:column; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
+.admin-confirmation-saisie input { font:inherit; font-weight:400; padding:8px 10px; border:1px solid #C9D2DB; border-radius:9px; }
 
 /* Éditeur : carte à gauche, panneau à droite */
 .editeur-corps { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:16px; align-items:start; }

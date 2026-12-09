@@ -84,6 +84,16 @@ public class SiteService {
         enregistrer(siteId, doc);
     }
 
+    /** Retire le site publié et tout son contenu (allées, départs, lieux, nœuds). Sans effet s'il n'est pas publié. */
+    @Transactional
+    public void supprimer(String siteId) {
+        aretes.supprimerDuSite(siteId);   // ordre imposé par les clés étrangères
+        departs.supprimerDuSite(siteId);
+        lieux.supprimerDuSite(siteId);
+        noeuds.supprimerDuSite(siteId);
+        sites.findById(siteId).ifPresent(sites::delete);
+    }
+
     /** Identifiant proposé pour un campus.json sans identifiant explicite : le nom de l'école, sans accents ni espaces. */
     public static String identifiantPropose(CampusDocument doc) {
         if (doc == null || doc.ecole() == null || doc.ecole().nom() == null) return null;

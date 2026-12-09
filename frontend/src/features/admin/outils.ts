@@ -52,6 +52,7 @@ export const ACTIONS: Record<string, string> = {
   CONNEXION: 'Connexion',
   CONNEXION_REFUSEE: 'Connexion refusée',
   SITE_CREE: 'Site créé',
+  SITE_SUPPRIME: 'Site supprimé',
   INFOS_MODIFIEES: 'Infos modifiées',
   PLAN_MODIFIE: 'Plan importé',
   ECHELLE_REGLEE: 'Échelle réglée',

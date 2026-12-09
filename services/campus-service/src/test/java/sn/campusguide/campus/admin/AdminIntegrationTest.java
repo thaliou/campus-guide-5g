@@ -263,6 +263,44 @@ class AdminIntegrationTest extends BaseIntegration {
                 .hasMessageContaining("ne peut être ni modifiée ni supprimée");
     }
 
+    // --- Suppression d'un site ---------------------------------------------------------------------
+
+    @Test
+    void unAdminSupprimeUnSiteAvecSesVersionsEtSesImages() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+        var chemin = corps(mvc.perform(multipart("/api/admin/sites/{s}/fichiers", site)
+                .file(new MockMultipartFile("fichier", "plan.svg", "image/svg+xml", SVG.getBytes(StandardCharsets.UTF_8)))
+                .header("Authorization", "Bearer " + jeton)).andExpect(status().isCreated())).get("chemin").asString();
+
+        envoyer(delete("/api/admin/sites/{s}", site), jeton, null).andExpect(status().isNoContent());
+
+        envoyer(get("/api/sites/{s}", site), null, null).andExpect(status().isNotFound());
+        envoyer(get("/api/sites/" + site + "/" + chemin), null, null).andExpect(status().isNotFound());
+        envoyer(get("/api/admin/sites/{s}/brouillon", site), jeton, null).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from site_version where site_id = ?", Integer.class, site)).isZero();
+        envoyer(get("/api/admin/journal?site=" + site), jeton, null).andExpect(jsonPath("$[0].action").value("SITE_SUPPRIME"));
+        envoyer(delete("/api/admin/sites/{s}", site), jeton, null).andExpect(status().isNotFound());
+        // Le verrou des versions reste entier pour tous les autres sites
+        assertThatThrownBy(() -> jdbc.update("delete from site_version where site_id = 'ept'"))
+                .hasMessageContaining("ne peut être ni modifiée ni supprimée");
+    }
+
+    @Test
+    void lesSitesDeDepartEtLesEditeursNeSupprimentPas() throws Exception {
+        var admin = jetonAdmin();
+        envoyer(delete("/api/admin/sites/ept"), admin, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("site de départ")));
+        var identifiant = "editeur-" + UUID.randomUUID().toString().substring(0, 6);
+        envoyer(post("/api/admin/utilisateurs"), admin,
+                Map.of("identifiant", identifiant, "motDePasse", "mot-de-passe-editeur", "role", "EDITEUR", "sites", List.of("uam")))
+                .andExpect(status().isCreated());
+        envoyer(delete("/api/admin/sites/uam"), connexion(identifiant, "mot-de-passe-editeur"), null).andExpect(status().isForbidden());
+        envoyer(get("/api/sites/uam"), null, null).andExpect(status().isOk());
+    }
+
     // --- Fichiers ------------------------------------------------------------------------------------
 
     @Test

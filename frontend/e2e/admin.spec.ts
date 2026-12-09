@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ADMIN, MOT_DE_PASSE, nettoyer } from './nettoyage.ts'
 
 // Phase 1 de l'outil d'administration, de bout en bout, contre la plateforme lancée (docker compose up).
-// Chaque exécution crée son propre site (e2e-xxxx) et son propre compte éditeur : rien n'est modifié sur l'EPT ni l'UAM.
+// Chaque exécution crée son propre site (e2e-xxxx) et son propre compte éditeur, supprimés à la fin (même en cas
+// d'échec) : rien n'est modifié sur l'EPT ni l'UAM.
 
-const ADMIN = process.env.E2E_ADMIN_IDENTIFIANT ?? process.env.CAMPUS_ADMIN_IDENTIFIANT ?? 'admin'
-const MOT_DE_PASSE = process.env.E2E_ADMIN_MOT_DE_PASSE ?? process.env.CAMPUS_ADMIN_MOT_DE_PASSE ?? ''
 
 const suffixe = Date.now().toString(36)
 const SITE = `e2e-${suffixe}`
@@ -66,6 +66,8 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(() => {
   if (!MOT_DE_PASSE) throw new Error('Définissez E2E_ADMIN_MOT_DE_PASSE (ou CAMPUS_ADMIN_MOT_DE_PASSE) pour lancer les tests de bout en bout.')
 })
+
+test.afterAll(() => nettoyer({ sites: [SITE], comptes: [EDITEUR] }))
 
 test('un site neuf se configure dans l’outil mais ne se publie pas sans allées', async ({ page }) => {
   await connexion(page, ADMIN, MOT_DE_PASSE)

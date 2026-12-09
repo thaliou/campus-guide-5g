@@ -157,6 +157,7 @@ export const api = {
 
   sites: () => appel<SiteAdmin[]>('GET', 'api/admin/sites'),
   creerSite: (id: string, nom: string) => appel<Brouillon>('POST', 'api/admin/sites', { id, nom }),
+  supprimerSite: (id: string) => appel<void>('DELETE', `api/admin/sites/${q(id)}`),
   importerSite: (id: string, doc: unknown) => appel<Brouillon>('POST', `api/admin/sites/import?id=${q(id)}`, doc),
 
   brouillon: (s: string) => appel<Brouillon>('GET', `${b(s)}/brouillon`),
