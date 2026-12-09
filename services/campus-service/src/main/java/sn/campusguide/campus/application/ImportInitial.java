@@ -12,6 +12,11 @@ import sn.campusguide.campus.admin.publication.PublicationService;
 import sn.campusguide.campus.document.CampusDocument;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Set;
+import java.util.TreeSet;
+
 /**
  * Au démarrage, importe chaque site de départ absent de la base : un fichier {@code <site>.json}
  * au format campus.json ({@code campus.seeds}, par défaut seed/*.json, par exemple seed/ept.json).
@@ -39,6 +44,17 @@ public class ImportInitial implements ApplicationRunner {
         this.json = json;
         this.ressources = ressources;
         this.seeds = seeds;
+    }
+
+    /** Identifiants des sites de départ (seed/*.json) : réimportés au démarrage s'ils manquent. */
+    public Set<String> sitesDeDepart() {
+        try {
+            var ids = new TreeSet<String>();
+            for (var r : ressources.getResources(seeds)) ids.add(r.getFilename().replaceFirst("\\.json$", ""));
+            return ids;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Override

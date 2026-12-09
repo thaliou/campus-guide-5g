@@ -1,5 +1,6 @@
 // Calcul d'itinéraire dans le navigateur, pour la version statique hors ligne.
 // Même règles que navigation-service (ItineraireService.java) : garder les deux en accord.
+import { normaliserArete } from './aretes'
 import type { CampusDocument, Itineraire } from './types'
 
 const VITESSE_PAR_DEFAUT_KMH = 4.5
@@ -23,22 +24,32 @@ export function verifierCampus(d: CampusDocument): string[] {
   const existe = (id: string) => Object.hasOwn(d.noeuds, id)
   d.departs.forEach((x) => { if (!existe(x.noeud)) pb.push(`départ "${x.id}" : nœud "${x.noeud}" inconnu`) })
   d.lieux.forEach((x) => { if (!existe(x.noeud)) pb.push(`lieu "${x.id}" : nœud "${x.noeud}" inconnu`) })
-  d.aretes.forEach((a, i) => {
-    if (!Array.isArray(a) || a.length !== 2 || !existe(a[0]) || !existe(a[1]))
-      pb.push(`arête n°${i + 1} ${JSON.stringify(a)} : nœud inconnu`)
+  d.aretes.forEach((x, i) => {
+    const a = normaliserArete(x)
+    if (!existe(a.de) || !existe(a.a)) pb.push(`arête n°${i + 1} ${JSON.stringify(x)} : nœud inconnu`)
   })
   return pb
 }
 
-/** Dijkstra sur le graphe des allées. Renvoie les nœuds traversés et la longueur en pixels, ou null. */
-export function plusCourtChemin(d: CampusDocument, depart: string, arrivee: string) {
-  // Liste d'adjacence ; poids = distance euclidienne ; allées praticables dans les deux sens
+export interface OptionsItineraire {
+  /** Trajet accessible (fauteuil, poussette) : seulement les allées accessibles, sans escalier. */
+  sansEscaliers?: boolean
+}
+
+/**
+ * Dijkstra sur le graphe des allées (sens uniques respectés). Renvoie les nœuds traversés et la longueur en pixels, ou null.
+ * Mêmes règles que navigation-service (PlusCourtChemin.java) : cas communs dans tests/itineraires/cas.json.
+ */
+export function plusCourtChemin(d: Pick<CampusDocument, 'noeuds' | 'aretes'>, depart: string, arrivee: string, options: OptionsItineraire = {}) {
+  // Liste d'adjacence ; poids = distance euclidienne ; une allée en sens unique ne se parcourt que de « de » vers « a »
   const g = new Map<string, [string, number][]>(Object.keys(d.noeuds).map((n) => [n, []]))
-  for (const [a, b] of d.aretes) {
+  for (const arete of d.aretes.map(normaliserArete)) {
+    if (options.sansEscaliers && !arete.accessibleFauteuil) continue
+    const { de: a, a: b } = arete
     const [x1, y1] = d.noeuds[a].xy, [x2, y2] = d.noeuds[b].xy
     const w = Math.hypot(x2 - x1, y2 - y1)
     g.get(a)!.push([b, w])
-    g.get(b)!.push([a, w])
+    if (!arete.sensUnique) g.get(b)!.push([a, w])
   }
   if (!g.has(depart) || !g.has(arrivee)) return null
 
@@ -62,14 +73,14 @@ export function plusCourtChemin(d: CampusDocument, depart: string, arrivee: stri
   return { chemin, pixels: dist.get(arrivee)! }
 }
 
-export function calculerItineraire(d: CampusDocument, idDepart: string, idLieu: string): Itineraire {
+export function calculerItineraire(d: CampusDocument, idDepart: string, idLieu: string, options: OptionsItineraire = {}): Itineraire {
   const dep = d.departs.find((x) => x.id === idDepart)
   const lieu = d.lieux.find((x) => x.id === idLieu)
   if (!dep) throw new Error(`Départ inconnu : ${idDepart}`)
   if (!lieu) throw new Error(`Lieu inconnu : ${idLieu}`)
   const base = { depart: { id: dep.id, nom: dep.nom }, lieu: { id: lieu.id, nom: lieu.nom } }
 
-  const r = plusCourtChemin(d, dep.noeud, lieu.noeud)
+  const r = plusCourtChemin(d, dep.noeud, lieu.noeud, options)
   if (!r) return { ...base, trouve: false, points: [], distanceMetres: 0, dureeMinutes: 0, etapes: [] }
 
   const metres = r.pixels * d.carte.metresParPixel

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Depart } from '../../../shared/donnees/types'
 import { api } from '../api'
 import { Confirmation } from '../Confirmation'
+import { ChoixPorte } from './ChoixPorte'
 import { useEditeur } from './contexte'
 
 /** Adresse encodée dans le QR code d'un départ. */
@@ -71,6 +72,7 @@ function FicheDepart({ depart, onFermer }: { depart?: Depart; onFermer(): void }
       <button type="button" className="lien" onClick={onFermer}>← Tous les départs</button>
       <h3>{depart ? depart.nom : 'Nouveau départ'}</h3>
       <label>Nom affiché aux visiteurs<input value={nom} onChange={(e) => setNom(e.target.value)} required maxLength={120} autoFocus={!depart} placeholder="Entrée principale" /></label>
+      {depart && <ChoixPorte cible="depart" id={depart.id} noeud={depart.noeud} manuelle={depart.porteManuelle === true} />}
       {depart && (
         <div className="admin-encadre">
           <p>Adresse du QR code (identifiant <code>{depart.id}</code>, définitif) :</p>

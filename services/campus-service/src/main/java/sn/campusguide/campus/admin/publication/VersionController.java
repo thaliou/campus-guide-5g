@@ -24,8 +24,11 @@ public class VersionController {
 
     public record Publication(String commentaire) {}
 
-    /** Ce que l'écran « Versions » affiche avant de publier. */
-    public record EtatPublication(boolean aPublier, List<String> problemes, List<VersionResume> versions) {}
+    /**
+     * Ce que l'écran « Publier » affiche : {@code problemes} empêchent de publier ; {@code avertissements} sont à vérifier
+     * mais n'empêchent pas la publication.
+     */
+    public record EtatPublication(boolean aPublier, List<String> problemes, List<String> avertissements, List<VersionResume> versions) {}
 
     private final PublicationService service;
     private final BrouillonService brouillons;
@@ -39,7 +42,9 @@ public class VersionController {
     public EtatPublication etat(@PathVariable String siteId, @AuthenticationPrincipal CompteConnecte moi) {
         Acces.verifier(moi, siteId);
         var doc = brouillons.lire(siteId).document();
-        return new EtatPublication(service.aPublier(siteId, doc), PublicationService.problemes(doc), service.historique(siteId));
+        var problemes = PublicationService.problemes(doc);
+        var avertissements = problemes.isEmpty() ? Accessibilite.avertissements(doc) : List.<String>of();
+        return new EtatPublication(service.aPublier(siteId, doc), problemes, avertissements, service.historique(siteId));
     }
 
     @GetMapping("/versions/{numero}")

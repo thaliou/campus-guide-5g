@@ -12,10 +12,12 @@ import sn.campusguide.campus.document.ValidateurCampus;
 import sn.campusguide.campus.persistance.SiteRepository;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -39,6 +41,12 @@ public class BrouillonService {
     public record SaisieLieu(String nom, String categorie, String description, String horaires, String photo, List<Integer> xy) {}
 
     public record SaisieDepart(String nom, List<Integer> xy) {}
+
+    /** Des modifications du graphe des allées, appliquées ensemble (tout ou rien). */
+    public record SaisieAllees(List<OperationsAllees.Operation> operations) {}
+
+    /** Le brouillon après le lot, et les lieux et départs dont la porte a dû être recalculée. */
+    public record ResultatAllees(Brouillon brouillon, List<String> portesRecalculees) {}
 
     private final BrouillonRepository brouillons;
     private final SiteRepository sitesPublies;
@@ -153,11 +161,14 @@ public class BrouillonService {
             var xy = dansLePlan(p, s.xy());
             var id = identifiantLibre(nom, p.lieux.stream().map(CampusDocument.Lieu::id).toList(), "lieu");
             var noeud = Portes.rattacher(p, Portes.PREFIXE + "lieu-" + id, xy[0], xy[1]);
-            p.lieux.add(lieu(id, s, noeud, xy));
+            p.lieux.add(lieu(id, s, noeud, xy, false));
         });
     }
 
-    /** Modifie la fiche ; si la position change, la porte est recalculée (rattachement à l'allée la plus proche). */
+    /**
+     * Modifie la fiche. Si la position change, la porte est recalculée (rattachement à l'allée la plus proche),
+     * sauf si elle a été choisie à la main.
+     */
     @Transactional
     public Brouillon modifierLieu(String siteId, int revision, String lieuId, SaisieLieu s, String auteur) {
         var nom = texte(s.nom(), "Le nom du lieu", 120, true);
@@ -166,12 +177,13 @@ public class BrouillonService {
             var avant = p.lieux.get(i);
             var position = s.xy() != null ? dansLePlan(p, s.xy()) : null;
             var noeud = avant.noeud();
-            if (position != null && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
-                p.lieux.set(i, lieu(lieuId, s, null, position));   // l'ancienne porte n'est plus référencée par ce lieu
+            var manuelle = avant.aPorteManuelle();
+            if (position != null && !manuelle && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
+                p.lieux.set(i, lieu(lieuId, s, null, position, false));   // l'ancienne porte n'est plus référencée par ce lieu
                 Portes.liberer(p, avant.noeud());
                 noeud = Portes.rattacher(p, Portes.PREFIXE + "lieu-" + lieuId, position[0], position[1]);
             }
-            p.lieux.set(i, lieu(lieuId, s, noeud, position != null ? position : xyOuNull(avant.xy())));
+            p.lieux.set(i, lieu(lieuId, s, noeud, position != null ? position : xyOuNull(avant.xy()), manuelle));
         });
     }
 
@@ -203,13 +215,14 @@ public class BrouillonService {
             var avant = p.departs.get(i);
             var position = s.xy() != null ? dansLePlan(p, s.xy()) : null;
             var noeud = avant.noeud();
-            if (position != null && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
+            var manuelle = avant.aPorteManuelle();
+            if (position != null && !manuelle && !aLaPosition(p, avant.xy(), avant.noeud(), position)) {
                 p.departs.set(i, new CampusDocument.Depart(departId, nom, null, null));
                 Portes.liberer(p, avant.noeud());
                 noeud = Portes.rattacher(p, Portes.PREFIXE + "depart-" + departId, position[0], position[1]);
             }
             var xy = position != null ? List.of(position[0], position[1]) : avant.xy();
-            p.departs.set(i, new CampusDocument.Depart(departId, nom, noeud, xy));
+            p.departs.set(i, new CampusDocument.Depart(departId, nom, noeud, xy, manuelle));
         });
     }
 
@@ -222,18 +235,41 @@ public class BrouillonService {
         });
     }
 
+    /** Applique les opérations dans l'ordre ; si l'une échoue, aucune n'est enregistrée. Une ligne de journal par lot. */
+    @Transactional
+    public ResultatAllees modifierAllees(String siteId, int revision, SaisieAllees s, String auteur) {
+        if (s.operations() == null || s.operations().isEmpty()) throw new DonneeInvalideException("Aucune modification à enregistrer.");
+        if (s.operations().size() > 500) throw new DonneeInvalideException("Trop de modifications d'un coup (500 au plus).");
+        var repares = new ArrayList<String>();
+        var b = modifierEtDecrire(siteId, revision, auteur, "ALLEES_MODIFIEES", null, p -> {
+            var avant = p.document();
+            repares.addAll(OperationsAllees.appliquer(p, s.operations()));
+            return ResumeGraphe.decrire(avant, p.document());
+        });
+        return new ResultatAllees(b, repares);
+    }
+
     // --- Mécanique commune --------------------------------------------------------------------------
 
     private Brouillon modifier(String siteId, int revision, String auteur, String action, String detail, Consumer<PlanEditable> changement) {
+        return modifierEtDecrire(siteId, revision, auteur, action, detail, p -> {
+            changement.accept(p);
+            return null;
+        });
+    }
+
+    /** Variante dont le détail du journal est calculé par le changement lui-même (résumé de ce qui a changé). */
+    private Brouillon modifierEtDecrire(String siteId, int revision, String auteur, String action, String detail,
+                                        Function<PlanEditable, String> changement) {
         var e = entite(siteId);
         if (e.getRevision() != revision)
             throw new ConflitException("Le brouillon a été modifié entre-temps" + (e.getModifiePar() != null ? " par " + e.getModifiePar() : "")
                     + ". Rechargez la page pour voir la dernière version, puis recommencez.");
         var p = new PlanEditable(documents.lire(e.getDocument()));
-        changement.accept(p);
+        var calcule = changement.apply(p);
         e.modifier(documents.texte(p.document()), auteur);
         brouillons.flush();   // la révision augmente ici (verrou optimiste) : on renvoie la nouvelle
-        journal.ecrire(auteur, siteId, action, detail);
+        journal.ecrire(auteur, siteId, action, calcule != null ? calcule : detail);
         return vue(e);
     }
 
@@ -245,10 +281,10 @@ public class BrouillonService {
         return new Brouillon(e.getSiteId(), e.getRevision(), documents.lire(e.getDocument()), e.getModifieLe(), e.getModifiePar());
     }
 
-    private static CampusDocument.Lieu lieu(String id, SaisieLieu s, String noeud, int[] xy) {
+    private static CampusDocument.Lieu lieu(String id, SaisieLieu s, String noeud, int[] xy, boolean porteManuelle) {
         return new CampusDocument.Lieu(id, texte(s.nom(), "Le nom du lieu", 120, true), texte(s.categorie(), "La catégorie", 80, false),
                 noeud, chemin(s.photo(), false), texte(s.description(), "La description", 1000, false),
-                texte(s.horaires(), "Les horaires", 300, false), xy != null ? List.of(xy[0], xy[1]) : null);
+                texte(s.horaires(), "Les horaires", 300, false), xy != null ? List.of(xy[0], xy[1]) : null, porteManuelle);
     }
 
     private static CampusDocument.Carte plan(PlanEditable p) {

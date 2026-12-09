@@ -4,3 +4,6 @@ dist/
 target/
 campus-guide-images.tar
 deploy/5g/campus.json
+
+test-results/
+playwright-report/

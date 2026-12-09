@@ -27,7 +27,7 @@ export const sourceStatique: SourceDonnees = {
   sites: async () => [{ id: SITE, nom: (await charger(SITE)).ecole?.nom || SITE.toUpperCase() }],
   site: charger,
   siteComplet: charger,
-  itineraire: async (s, d, l) => calculerItineraire(await charger(s), d, l),
+  itineraire: async (s, d, l, o) => calculerItineraire(await charger(s), d, l, o),
   trajetsImpossibles: async (s) => {
     const c = await charger(s)
     return c.departs.flatMap((dep) =>

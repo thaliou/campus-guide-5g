@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, type SiteAdmin } from './api'
+import { Confirmation } from './Confirmation'
 import { dateHeure, identifiantPropose, lireJson } from './outils'
 import { useSession } from './useSession'
 
@@ -10,10 +11,25 @@ export function SitesAdminPage() {
   const [sites, setSites] = useState<SiteAdmin[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [creation, setCreation] = useState<'vide' | 'import' | null>(null)
+  const [aSupprimer, setASupprimer] = useState<SiteAdmin | null>(null)
+  const [saisie, setSaisie] = useState('')
+  const [info, setInfo] = useState<string | null>(null)
 
-  useEffect(() => {
-    api.sites().then(setSites, (e: Error) => setErreur(e.message))
-  }, [])
+  const recharger = () => api.sites().then(setSites, (e: Error) => setErreur(e.message))
+  useEffect(() => { recharger() }, [])
+
+  const supprimer = async (s: SiteAdmin) => {
+    setASupprimer(null)
+    setSaisie('')
+    try {
+      await api.supprimerSite(s.id)
+      setInfo(`Site « ${s.nom} » supprimé.`)
+      setErreur(null)
+      recharger()
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
+  }
 
   return (
     <section>
@@ -28,10 +44,11 @@ export function SitesAdminPage() {
       </div>
       {creation && <NouveauSite mode={creation} onFermer={() => setCreation(null)} />}
       {erreur && <p className="admin-erreur">{erreur}</p>}
+      {info && <p className="admin-succes" role="status">{info}</p>}
       {sites && sites.length === 0 && <p className="admin-info">Aucun site ne vous est attribué pour l'instant.</p>}
       {sites && sites.length > 0 && (
         <table className="admin-table">
-          <thead><tr><th>Site</th><th>Identifiant</th><th>Version en ligne</th><th>Brouillon</th><th>Dernière modification</th></tr></thead>
+          <thead><tr><th>Site</th><th>Identifiant</th><th>Version en ligne</th><th>Brouillon</th><th>Dernière modification</th>{compte?.role === 'ADMIN' && <th />}</tr></thead>
           <tbody>
             {sites.map((s) => (
               <tr key={s.id}>
@@ -40,10 +57,23 @@ export function SitesAdminPage() {
                 <td>{s.versionPubliee ? `v${s.versionPubliee} · ${dateHeure(s.publieLe)}` : <span className="admin-pastille gris">jamais publié</span>}</td>
                 <td>{s.aPublier ? <span className="admin-pastille or">modifications à publier</span> : <span className="admin-pastille vert">à jour</span>}</td>
                 <td>{dateHeure(s.modifieLe)}{s.modifiePar && <small> · {s.modifiePar}</small>}</td>
+                {compte?.role === 'ADMIN' && (
+                  <td><button className="btn btn-petit btn-contour danger" onClick={() => { setSaisie(''); setASupprimer(s) }}>Supprimer</button></td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+      {aSupprimer && (
+        <Confirmation titre={`Supprimer « ${aSupprimer.nom} » ?`} libelle="Supprimer définitivement" danger
+          desactive={saisie.trim() !== aSupprimer.id} onConfirmer={() => supprimer(aSupprimer)} onAnnuler={() => setASupprimer(null)}>
+          <p>Le site disparaît du guide, avec son brouillon, <b>toutes ses versions publiées</b> et ses images.
+            Ses QR codes ne mèneront plus nulle part. <b>C'est définitif</b> (le journal en garde la trace).</p>
+          <label className="admin-confirmation-saisie">Pour confirmer, tapez l'identifiant <code>{aSupprimer.id}</code>
+            <input value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off" spellCheck={false} />
+          </label>
+        </Confirmation>
       )}
     </section>
   )

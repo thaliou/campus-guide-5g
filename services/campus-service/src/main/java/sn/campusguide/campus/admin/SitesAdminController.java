@@ -3,7 +3,9 @@ package sn.campusguide.campus.admin;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,11 +40,13 @@ public class SitesAdminController {
 
     private final BrouillonService brouillons;
     private final PublicationService publication;
+    private final SuppressionSite suppression;
     private final Journal journal;
 
-    public SitesAdminController(BrouillonService brouillons, PublicationService publication, Journal journal) {
+    public SitesAdminController(BrouillonService brouillons, PublicationService publication, SuppressionSite suppression, Journal journal) {
         this.brouillons = brouillons;
         this.publication = publication;
+        this.suppression = suppression;
         this.journal = journal;
     }
 
@@ -85,6 +89,14 @@ public class SitesAdminController {
         brouillons.reinitialiser(siteId, doc, moi.identifiant());
         journal.ecrire(moi.identifiant(), siteId, "BROUILLON_IMPORTE", "campus.json importé à la création");
         return brouillons.lire(b.siteId());
+    }
+
+    /** Supprime un site entier (contenu publié, brouillon, versions, images). Le journal en garde la trace. */
+    @DeleteMapping("/sites/{siteId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
+    public void supprimer(@PathVariable String siteId, @AuthenticationPrincipal CompteConnecte moi) {
+        suppression.supprimer(siteId, moi.identifiant());
     }
 
     @GetMapping("/journal")

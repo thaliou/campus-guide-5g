@@ -182,3 +182,9 @@ button.choix.choix-actif { border-color:var(--vert-2); background:var(--vert-cla
 /* Horaires d'ouverture d'un lieu (fiche, liste des lieux) */
 p.horaires { display:flex; align-items:center; gap:6px; flex:0 0 auto; color:var(--vert); font-weight:600; font-size:13.5px; }
 p.horaires svg.ic { width:16px; height:16px; }
+
+/* Option « Trajet accessible » sous le plan */
+.option-accessible { display:flex; align-items:center; gap:10px; margin:12px 0 4px; padding:10px 14px; background:var(--blanc);
+  border:1px solid var(--ligne); border-radius:12px; font-weight:600; cursor:pointer; min-height:48px; }
+.option-accessible input { width:22px; height:22px; accent-color:var(--vert); flex:none; }
+.option-accessible small { font-weight:500; color:var(--gris); }

@@ -22,10 +22,14 @@ public class ItineraireController {
         this.service = service;
     }
 
-    /** Plus court chemin d'un point de départ (QR code) vers un lieu du site. */
+    /**
+     * Plus court chemin d'un point de départ (QR code) vers un lieu du site, en respectant les sens uniques.
+     * {@code sansEscaliers=true} : trajet accessible (fauteuil, poussette), qui n'emprunte que les allées accessibles.
+     */
     @GetMapping("/itineraire")
-    public Itineraire itineraire(@PathVariable String siteId, @RequestParam String depart, @RequestParam String lieu) {
-        return service.itineraire(siteId, depart, lieu);
+    public Itineraire itineraire(@PathVariable String siteId, @RequestParam String depart, @RequestParam String lieu,
+                                 @RequestParam(defaultValue = "false") boolean sansEscaliers) {
+        return service.itineraire(siteId, depart, lieu, sansEscaliers);
     }
 
     /** Contrôle du graphe : liste des trajets « départ → lieu » impossibles. */

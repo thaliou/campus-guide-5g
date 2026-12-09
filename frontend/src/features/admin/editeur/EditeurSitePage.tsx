@@ -4,11 +4,34 @@ import { api, ErreurApi, type Brouillon } from '../api'
 import { dateHeure } from '../outils'
 import { CarteEditeur } from './CarteEditeur'
 import { ContexteEditeur, type Mode, type Nouveau, type Onglet, type Selection, type ValeurEditeur } from './contexte'
+import { OngletAllees } from './OngletAllees'
 import { OngletDeparts } from './OngletDeparts'
 import { OngletInfos } from './OngletInfos'
 import { OngletLieux } from './OngletLieux'
 import { OngletPlan } from './OngletPlan'
 import { OngletPublier } from './OngletPublier'
+import { useGrapheLocal, type EtatEnregistrement } from './useGrapheLocal'
+
+const TEXTES_ENREGISTREMENT: Record<EtatEnregistrement, string> = {
+  enregistre: '✓ Enregistré',
+  modifie: 'Modifications non enregistrées…',
+  envoi: 'Enregistrement…',
+  conflit: 'Conflit : le brouillon a été modifié ailleurs',
+  erreur: 'Erreur d’enregistrement',
+}
+
+/** Où en est l'enregistrement automatique du graphe (« Enregistré / Enregistrement… / Conflit »). */
+function EtatEnregistrementAffiche({ etat, onRecharger }: { etat: EtatEnregistrement; onRecharger(): void }) {
+  return (
+    <div className={`admin-enregistrement ${etat}`} role="status" aria-live="polite">
+      {TEXTES_ENREGISTREMENT[etat]}
+      {etat === 'conflit' && (
+        <button className="btn btn-petit btn-contour" onClick={onRecharger}
+          title="Vos modifications non enregistrées seront perdues">Recharger</button>
+      )}
+    </div>
+  )
+}
 
 /** Édition du brouillon d'un site : la carte à gauche, les réglages à droite. */
 export function EditeurSitePage() {
@@ -21,20 +44,32 @@ export function EditeurSitePage() {
   const [nouveau, setNouveau] = useState<Nouveau>(null)
   const [onglet, setOnglet] = useState<Onglet>('plan')
 
+  const annoncer = useCallback((texte: string) => setMessage({ texte, erreur: false }), [])
+  const signalerErreur = useCallback((texte: string) => setMessage({ texte, erreur: true }), [])
+
+  // Modifications du graphe : appliquées tout de suite, enregistrées par lots, annulables
+  const graphe = useGrapheLocal({ siteId: id, brouillon, setBrouillon, annoncer, signalerErreur })
+  const { vider, reinitialiser, brouillonActuel, recevoir } = graphe
+
   const charger = useCallback(() => {
     api.brouillon(id).then((b) => {
-      setBrouillon(b)
+      recevoir(b)
+      reinitialiser()
       // Site déjà configuré : on ouvre sur les lieux ; site neuf : sur le plan
       setOnglet((o) => (o === 'plan' && b.document.carte ? 'lieux' : o))
     }, (e: Error) => setErreurChargement(e.message))
-  }, [id])
+  }, [id, recevoir, reinitialiser])
 
   useEffect(charger, [charger])
 
+  /** Une modification hors du graphe (fiche, plan, import…) : le graphe en attente part d'abord. */
   const executer = useCallback(async (f: (revision: number) => Promise<Brouillon>, succes?: string) => {
-    if (!brouillon) return false
+    await vider()
+    const b = brouillonActuel()
+    if (!b) return false
     try {
-      setBrouillon(await f(brouillon.revision))
+      recevoir(await f(b.revision))
+      reinitialiser()
       setMessage(succes ? { texte: succes, erreur: false } : null)
       return true
     } catch (e) {
@@ -42,24 +77,43 @@ export function EditeurSitePage() {
       setMessage({ texte: (e as Error).message, erreur: true, conflit })
       return false
     }
-  }, [brouillon])
+  }, [vider, reinitialiser, brouillonActuel, recevoir])
 
   const selectionner = useCallback((s: Selection) => {
     setSelection(s)
     setNouveau(null)
-    if (s) setOnglet(s.type === 'lieu' ? 'lieux' : 'departs')
+    if (s) setOnglet(s.type === 'lieu' ? 'lieux' : s.type === 'depart' ? 'departs' : 'allees')
   }, [])
 
-  const valeur = useMemo<ValeurEditeur | null>(() => brouillon && ({
-    siteId: id, brouillon, doc: brouillon.document, executer, mode, setMode, selection, selectionner,
+  const { doc: docVu, modifierGraphe, annuler, retablir, peutAnnuler, peutRetablir, etat: enregistrement } = graphe
+  const valeur = useMemo<ValeurEditeur | null>(() => brouillon && docVu && ({
+    siteId: id, brouillon, doc: docVu, executer, annoncer, mode, setMode, selection, selectionner,
     nouveau, setNouveau, onglet, setOnglet,
-  }), [id, brouillon, executer, mode, selection, selectionner, nouveau, onglet])
+    modifierGraphe, annuler, retablir, peutAnnuler, peutRetablir, enregistrement, recharger: charger,
+  }), [id, brouillon, docVu, executer, annoncer, mode, selection, selectionner, nouveau, onglet,
+    modifierGraphe, annuler, retablir, peutAnnuler, peutRetablir, enregistrement, charger])
+
+  // Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) dans l'onglet Allées, hors des champs de saisie
+  useEffect(() => {
+    if (onglet !== 'allees') return
+    const surTouche = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return
+      const cible = e.target as HTMLElement | null
+      if (cible && (cible.tagName === 'INPUT' || cible.tagName === 'TEXTAREA' || cible.isContentEditable)) return
+      const touche = e.key.toLowerCase()
+      if (touche === 'z' && !e.shiftKey) { e.preventDefault(); annuler() }
+      else if (touche === 'y' || (touche === 'z' && e.shiftKey)) { e.preventDefault(); retablir() }
+    }
+    document.addEventListener('keydown', surTouche)
+    return () => document.removeEventListener('keydown', surTouche)
+  }, [onglet, annuler, retablir])
 
   if (erreurChargement) return <p className="admin-erreur">{erreurChargement} <Link to="/admin">Retour aux sites</Link></p>
   if (!valeur) return <p className="admin-info">Chargement du brouillon…</p>
   const doc = valeur.doc
   const onglets: [Onglet, string][] = [
     ['plan', 'Plan'],
+    ['allees', `Allées (${doc.aretes.length})`],
     ['lieux', `Lieux (${doc.lieux.length})`],
     ['departs', `Départs (${doc.departs.length})`],
     ['infos', 'Infos'],
@@ -73,9 +127,10 @@ export function EditeurSitePage() {
           <div>
             <Link to="/admin" className="lien">← Sites</Link>
             <h1>{doc.ecole?.nom ?? id} <small>brouillon</small></h1>
-            <small className="admin-aide">Modifié le {dateHeure(valeur.brouillon.modifieLe)}{valeur.brouillon.modifiePar && ` par ${valeur.brouillon.modifiePar}`}
+            <small className="admin-aide">Modifié le {dateHeure(brouillon?.modifieLe)}{brouillon?.modifiePar && ` par ${brouillon.modifiePar}`}
               {' · '}Les visiteurs ne voient vos changements qu'après « Publier ».</small>
           </div>
+          <EtatEnregistrementAffiche etat={enregistrement} onRecharger={charger} />
         </div>
         {message && (
           <p className={message.erreur ? 'admin-erreur' : 'admin-succes'} role={message.erreur ? 'alert' : 'status'}>
@@ -89,11 +144,12 @@ export function EditeurSitePage() {
             <div className="editeur-onglets" role="tablist">
               {onglets.map(([o, libelle]) => (
                 <button key={o} role="tab" aria-selected={onglet === o} className={onglet === o ? 'actif' : undefined}
-                  onClick={() => { setOnglet(o); setMode({ type: 'aucun' }); setNouveau(null) }}>{libelle}</button>
+                  onClick={() => { vider(); setOnglet(o); setMode({ type: 'aucun' }); setNouveau(null); setSelection(null) }}>{libelle}</button>
               ))}
             </div>
             <div className="editeur-onglet" role="tabpanel">
               {onglet === 'plan' && <OngletPlan />}
+              {onglet === 'allees' && <OngletAllees />}
               {onglet === 'lieux' && <OngletLieux />}
               {onglet === 'departs' && <OngletDeparts />}
               {onglet === 'infos' && <OngletInfos />}

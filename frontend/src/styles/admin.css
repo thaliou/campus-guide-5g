@@ -97,16 +97,18 @@
 .admin-dialogue h2 { margin:0 0 8px; font-size:19px; }
 .admin-dialogue p { margin:6px 0; color:var(--gris); }
 .admin-dialogue .admin-actions { justify-content:flex-end; margin-top:16px; }
+.admin-confirmation-saisie { display:flex; flex-direction:column; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
+.admin-confirmation-saisie input { font:inherit; font-weight:400; padding:8px 10px; border:1px solid #C9D2DB; border-radius:9px; }
 
 /* Éditeur : carte à gauche, panneau à droite */
-.editeur-corps { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:16px; align-items:start; }
+.editeur-corps { display:grid; grid-template-columns:minmax(0, 1fr) 410px; gap:16px; align-items:start; }
 .plan-carte.plan-editeur { height:calc(100vh - 170px); min-height:420px; }
 .plan-carte.en-placement { cursor:crosshair; }
 .editeur-vide { display:flex; align-items:center; justify-content:center; text-align:center; color:var(--gris); padding:24px; }
 .editeur-panneau { background:var(--blanc); border-radius:var(--rayon); box-shadow:var(--ombre); max-height:calc(100vh - 170px); min-height:420px;
   display:flex; flex-direction:column; overflow:hidden; }
 .editeur-onglets { display:flex; flex-wrap:wrap; gap:2px; padding:8px 8px 0; border-bottom:1px solid var(--ligne); }
-.editeur-onglets button { border:0; background:none; font:inherit; font-size:13.5px; font-weight:600; color:var(--gris); padding:8px 10px;
+.editeur-onglets button { border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--gris); padding:8px 6px;
   border-radius:8px 8px 0 0; cursor:pointer; border-bottom:2px solid transparent; }
 .editeur-onglets button.actif { color:var(--vert); border-bottom-color:var(--vert); }
 .editeur-onglet { padding:14px; overflow:auto; }
@@ -125,6 +127,16 @@
 .admin-repere.choisi b { background:var(--encre); color:#fff; }
 .leaflet-marker-draggable { cursor:grab; }
 
+/* Onglet Allées : points du graphe et allées sélectionnables */
+.admin-noeud { position:relative; width:12px; height:12px; }
+.admin-noeud span { position:absolute; inset:0; border-radius:50%; background:#fff; border:2.5px solid #334155; }
+.admin-noeud.porte span { border-color:var(--rouge); }
+.admin-noeud.nomme span { background:#334155; }
+.admin-noeud.choisi span { transform:scale(1.5); border-color:#C77D16; background:#FDF3E1; }
+.admin-noeud b { position:absolute; left:16px; top:-4px; white-space:nowrap; font-size:11px; font-weight:600; background:rgba(255,255,255,.9);
+  padding:0 5px; border-radius:5px; color:var(--encre); }
+path.admin-allee { cursor:pointer; }
+
 @media (max-width:1100px) {
   .editeur-corps { grid-template-columns:1fr; }
   .editeur-panneau { max-height:none; }
@@ -135,3 +147,29 @@
   .admin-contenu { padding:16px; }
   .admin-table { display:block; overflow-x:auto; }
 }
+
+/* Allées : flèche de sens unique, légende */
+.admin-fleche { background:none; border:0; pointer-events:none; }
+.admin-fleche svg { width:16px; height:16px; display:block; overflow:visible; }
+.admin-fleche path { fill:#fff; stroke:#111827; stroke-width:1.5; stroke-linejoin:round; }
+.admin-legende { background:rgba(255,255,255,.95); border-radius:10px; box-shadow:var(--ombre); padding:8px 10px; font-size:12px;
+  display:flex; flex-direction:column; gap:3px; color:var(--encre); }
+.admin-legende span { display:flex; align-items:center; gap:7px; }
+.admin-legende i { display:inline-block; width:22px; height:0; border-top:4px solid #334155; font-style:normal; }
+.admin-legende i.escalier { border-top:4px dashed #C2410C; }
+.admin-legende i.non-accessible { border-top-color:#7C3AED; }
+.admin-legende i.sens { border:0; height:auto; text-align:center; font-size:11px; }
+.admin-legende i.porte { width:10px; height:10px; border:2.5px solid var(--rouge); border-radius:50%; background:#fff; margin:0 6px; }
+.admin-attributs .btn { align-self:flex-start; }
+
+/* Enregistrement automatique du graphe */
+.admin-enregistrement { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600; padding:6px 12px; border-radius:999px;
+  background:#EEF1F4; color:var(--gris); }
+.admin-enregistrement.enregistre { background:var(--vert-clair); color:var(--vert); }
+.admin-enregistrement.modifie, .admin-enregistrement.envoi { background:#FDF3E1; color:#8A5A0B; }
+.admin-enregistrement.conflit, .admin-enregistrement.erreur { background:#FDECEA; color:#7A1F17; }
+
+/* Avertissements de publication (non bloquants) */
+.admin-avertissements { display:block; }
+.admin-avertissements ul { margin:6px 0; padding-left:20px; }
+.admin-avertissements p { margin:6px 0 0; }

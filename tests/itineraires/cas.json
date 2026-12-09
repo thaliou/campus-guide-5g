@@ -1,0 +1,59 @@
+{
+  "description": "Cas communs du plus court chemin. Joués à l'identique par navigation-service (JUnit, PlusCourtCheminCasCommunsTest) et par le calcul hors ligne du guide (Vitest, itineraire.test.ts). Graphe : E–A–B–F en haut (300 px), détour A–C–D–B en bas (300 px au lieu de 100). « chemin » null = aucun trajet.",
+  "noeuds": {
+    "E": { "xy": [0, 0] }, "A": { "xy": [100, 0] }, "B": { "xy": [200, 0] }, "F": { "xy": [300, 0] },
+    "C": { "xy": [100, 100] }, "D": { "xy": [200, 100] }
+  },
+  "cas": [
+    {
+      "nom": "allées simples : le chemin le plus court, dans les deux sens",
+      "aretes": [["E", "A"], ["A", "B"], ["B", "F"], ["A", "C"], ["C", "D"], ["D", "B"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "F", "a": "E", "chemin": ["F", "B", "A", "E"], "pixels": 300 },
+        { "de": "E", "a": "F", "sansEscaliers": true, "chemin": ["E", "A", "B", "F"], "pixels": 300 }
+      ]
+    },
+    {
+      "nom": "un sens unique ne se parcourt que de « de » vers « a »",
+      "aretes": [["E", "A"], { "de": "A", "a": "B", "sensUnique": true }, ["B", "F"], ["A", "C"], ["C", "D"], ["D", "B"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "F", "a": "E", "chemin": ["F", "B", "D", "C", "A", "E"], "pixels": 500 }
+      ]
+    },
+    {
+      "nom": "trajet accessible : il contourne un escalier",
+      "aretes": [["E", "A"], { "de": "A", "a": "B", "escalier": true }, ["B", "F"], ["A", "C"], ["C", "D"], ["D", "B"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "E", "a": "F", "sansEscaliers": true, "chemin": ["E", "A", "C", "D", "B", "F"], "pixels": 500 }
+      ]
+    },
+    {
+      "nom": "trajet accessible : il contourne aussi une allée non accessible sans marches",
+      "aretes": [["E", "A"], { "de": "A", "a": "B", "accessibleFauteuil": false }, ["B", "F"], ["A", "C"], ["C", "D"], ["D", "B"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "E", "a": "F", "sansEscaliers": true, "chemin": ["E", "A", "C", "D", "B", "F"], "pixels": 500 }
+      ]
+    },
+    {
+      "nom": "aucun trajet accessible quand tous les chemins ont un escalier",
+      "aretes": [{ "de": "E", "a": "A", "escalier": true }, ["A", "B"], ["B", "F"], ["A", "C"], ["C", "D"], ["D", "B"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "E", "a": "F", "sansEscaliers": true, "chemin": null }
+      ]
+    },
+    {
+      "nom": "aucun trajet à contresens d'un sens unique sans détour",
+      "aretes": [["E", "A"], { "de": "A", "a": "B", "sensUnique": true }, ["B", "F"]],
+      "requetes": [
+        { "de": "E", "a": "F", "chemin": ["E", "A", "B", "F"], "pixels": 300 },
+        { "de": "F", "a": "E", "chemin": null },
+        { "de": "E", "a": "E", "chemin": ["E"], "pixels": 0 }
+      ]
+    }
+  ]
+}

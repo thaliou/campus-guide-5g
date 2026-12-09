@@ -6,8 +6,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import sn.campusguide.campus.document.CampusDocument;
 
-/** Allée praticable dans les deux sens entre deux nœuds. */
+/** Allée entre deux nœuds ; par défaut praticable par tous et dans les deux sens (voir CampusDocument.Arete). */
 @Entity
 @Table(name = "arete")
 public class AreteEntity {
@@ -21,6 +22,10 @@ public class AreteEntity {
     @Column(name = "noeud_b")
     private String noeudB;
     private int ordre;
+    private boolean escalier;
+    private boolean accessibleFauteuil = true;
+    private boolean sensUnique;
+    private String libelle;
 
     protected AreteEntity() {}
 
@@ -29,6 +34,18 @@ public class AreteEntity {
         this.noeudA = noeudA;
         this.noeudB = noeudB;
         this.ordre = ordre;
+    }
+
+    public AreteEntity(String siteId, CampusDocument.Arete a, int ordre) {
+        this(siteId, a.de(), a.a(), ordre);
+        this.escalier = a.escalier();
+        this.accessibleFauteuil = a.accessibleFauteuil();
+        this.sensUnique = a.sensUnique();
+        this.libelle = a.libelle();
+    }
+
+    public CampusDocument.Arete versDocument() {
+        return new CampusDocument.Arete(noeudA, noeudB, escalier, accessibleFauteuil, sensUnique, libelle);
     }
 
     public String getNoeudA() { return noeudA; }

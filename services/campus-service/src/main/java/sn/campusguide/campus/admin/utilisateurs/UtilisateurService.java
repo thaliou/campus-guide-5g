@@ -45,7 +45,9 @@ public class UtilisateurService {
     @Transactional(readOnly = true)
     public Optional<CompteConnecte> authentifier(String identifiant, String motDePasse) {
         var u = identifiant == null ? Optional.<UtilisateurEntity>empty() : comptes.findByIdentifiant(normaliser(identifiant));
-        var ok = hachage.matches(motDePasse == null ? "" : motDePasse, u.map(UtilisateurEntity::getMotDePasse).orElse(hacheFactice));
+        // BCrypt refuse (exception) un mot de passe de plus de 72 octets : aucun compte ne peut en avoir un, c'est un refus
+        var candidat = motDePasse == null || motDePasse.getBytes(StandardCharsets.UTF_8).length > 72 ? "" : motDePasse;
+        var ok = hachage.matches(candidat, u.map(UtilisateurEntity::getMotDePasse).orElse(hacheFactice)) && !candidat.isEmpty();
         return u.filter(x -> ok && x.isActif()).map(CompteConnecte::de);
     }
 

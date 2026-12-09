@@ -1,6 +1,8 @@
 import { createContext, use } from 'react'
 import type { Point } from '../../../shared/donnees/types'
 import type { Brouillon, DocumentBrouillon } from '../api'
+import type { Operation } from '../graphe/moteur'
+import type { EtatEnregistrement } from './useGrapheLocal'
 
 /** Ce que fait un clic sur la carte. */
 export type Mode =
@@ -8,13 +10,23 @@ export type Mode =
   | { type: 'placer-lieu' }
   | { type: 'placer-depart' }
   | { type: 'echelle'; points: Point[] }
+  | { type: 'tracer' }
+  /** Fusion de deux points : d'abord le point gardé, puis le point absorbé. */
+  | { type: 'fusionner'; garde?: string; absorbe?: string }
+  /** Choix à la main de la porte d'un lieu ou d'un départ : clic sur un point ou une allée. */
+  | { type: 'choisir-porte'; cible: 'lieu' | 'depart'; id: string }
 
-export type Selection = { type: 'lieu' | 'depart'; id: string } | null
+export type Selection =
+  | { type: 'lieu' | 'depart'; id: string }
+  | { type: 'noeud'; id: string }
+  /** Une ou plusieurs allées (Maj+clic pour en ajouter), modifiées ensemble. */
+  | { type: 'aretes'; liste: [string, string][] }
+  | null
 
 /** Lieu ou départ en cours de création : position choisie, fiche pas encore enregistrée. */
 export type Nouveau = { type: 'lieu' | 'depart'; xy: Point } | null
 
-export type Onglet = 'plan' | 'lieux' | 'departs' | 'infos' | 'publier'
+export type Onglet = 'plan' | 'allees' | 'lieux' | 'departs' | 'infos' | 'publier'
 
 export interface ValeurEditeur {
   siteId: string
@@ -22,6 +34,17 @@ export interface ValeurEditeur {
   doc: DocumentBrouillon
   /** Envoie une modification (avec la révision courante) ; met à jour le brouillon si elle réussit. */
   executer(f: (revision: number) => Promise<Brouillon>, succes?: string): Promise<boolean>
+  /** Affiche un message d'information (après coup, ex. portes recalculées). */
+  annoncer(texte: string): void
+  /** Modifie le graphe : tout de suite à l'écran, enregistré avec le prochain lot. Faux si la modification est impossible. */
+  modifierGraphe(ops: Operation[], succes: string): boolean
+  annuler(): void
+  retablir(): void
+  peutAnnuler: boolean
+  peutRetablir: boolean
+  enregistrement: EtatEnregistrement
+  /** Relit le brouillon du serveur (abandonne ce qui n'est pas enregistré). */
+  recharger(): void
   mode: Mode
   setMode(m: Mode): void
   selection: Selection

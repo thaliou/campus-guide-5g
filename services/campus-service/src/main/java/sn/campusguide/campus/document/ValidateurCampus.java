@@ -41,8 +41,10 @@ public final class ValidateurCampus {
         doublons(d.lieux().stream().map(CampusDocument.Lieu::id).toList(), "lieu", pb);
         for (int i = 0; i < d.aretes().size(); i++) {
             var a = d.aretes().get(i);
-            if (a == null || a.size() != 2 || !existe.test(a.get(0)) || !existe.test(a.get(1)))
-                pb.add("arête n°%d %s : nœud inconnu".formatted(i + 1, a));
+            if (a == null || !existe.test(a.de()) || !existe.test(a.a()))
+                pb.add("arête n°%d %s : nœud inconnu".formatted(i + 1, a == null ? null : "[%s, %s]".formatted(a.de(), a.a())));
+            else if (a.libelle() != null && a.libelle().length() > 120)
+                pb.add("arête n°%d : libellé trop long (120 caractères au plus)".formatted(i + 1));
         }
         return pb;
     }

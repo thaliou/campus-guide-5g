@@ -2,6 +2,7 @@ import L from 'leaflet'
 import { useCallback, useEffect, useState } from 'react'
 import { versLL, versPixel } from '../../shared/carte/coordonnees'
 import { PlanCampus } from '../../shared/carte/PlanCampus'
+import { normaliserArete } from '../../shared/donnees/aretes'
 import { source } from '../../shared/donnees/source'
 import { useSite } from '../../shared/donnees/useSite'
 import type { CampusDocument } from '../../shared/donnees/types'
@@ -25,7 +26,7 @@ export function EditionPage() {
   const dessiner = useCallback((map: L.Map, calque: L.LayerGroup) => {
     if (!campus) return
     const c = campus.carte
-    campus.aretes.forEach(([a, b]) =>
+    campus.aretes.map(normaliserArete).forEach(({ de: a, a: b }) =>
       L.polyline([versLL(c, campus.noeuds[a].xy), versLL(c, campus.noeuds[b].xy)], { color: '#6B7280', weight: 3, dashArray: '6 6' }).addTo(calque))
     Object.entries(campus.noeuds).forEach(([id, n]) =>
       L.circleMarker(versLL(c, n.xy), { radius: 4, color: '#6B7280', fillOpacity: 1 }).addTo(calque).bindTooltip(id))

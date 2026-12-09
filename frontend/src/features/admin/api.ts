@@ -1,6 +1,7 @@
 // Appels à /api/admin/** avec le jeton de connexion. Les erreurs arrivent au format problem+json :
 // leur « detail » est rédigé pour être affiché tel quel au gestionnaire.
 import type { CampusDocument, Point } from '../../shared/donnees/types'
+import type { Operation } from './graphe/moteur'
 
 export type Role = 'ADMIN' | 'EDITEUR'
 
@@ -48,6 +49,8 @@ export interface EtatPublication {
   aPublier: boolean
   /** Ce qui empêche de publier, en clair. Vide = publiable. */
   problemes: string[]
+  /** À vérifier, sans empêcher de publier (ex. lieu inaccessible sans escaliers). */
+  avertissements: string[]
   versions: Version[]
 }
 
@@ -76,6 +79,12 @@ export interface SaisieLieu {
   horaires?: string
   photo?: string
   xy?: Point
+}
+
+/** Le brouillon après un lot de modifications du graphe, et les lieux et départs dont la porte a été recalculée. */
+export interface ResultatAllees {
+  brouillon: Brouillon
+  portesRecalculees: string[]
 }
 
 /** Erreur renvoyée par l'API, avec la liste des problèmes quand il y en a (publication refusée). */
@@ -150,6 +159,7 @@ export const api = {
 
   sites: () => appel<SiteAdmin[]>('GET', 'api/admin/sites'),
   creerSite: (id: string, nom: string) => appel<Brouillon>('POST', 'api/admin/sites', { id, nom }),
+  supprimerSite: (id: string) => appel<void>('DELETE', `api/admin/sites/${q(id)}`),
   importerSite: (id: string, doc: unknown) => appel<Brouillon>('POST', `api/admin/sites/import?id=${q(id)}`, doc),
 
   brouillon: (s: string) => appel<Brouillon>('GET', `${b(s)}/brouillon`),
@@ -169,6 +179,9 @@ export const api = {
   modifierDepart: (s: string, r: number, id: string, nom: string, xy?: Point) =>
     appel<Brouillon>('PUT', `${b(s)}/brouillon/departs/${q(id)}?revision=${r}`, { nom, xy }),
   supprimerDepart: (s: string, r: number, id: string) => appel<Brouillon>('DELETE', `${b(s)}/brouillon/departs/${q(id)}?revision=${r}`),
+  /** Modifications du graphe des allées, appliquées ensemble (tout ou rien). */
+  allees: (s: string, r: number, operations: Operation[]) =>
+    appel<ResultatAllees>('POST', `${b(s)}/brouillon/allees?revision=${r}`, { operations }),
   televerser: (s: string, fichier: File) => {
     const f = new FormData()
     f.append('fichier', fichier)

@@ -15,6 +15,11 @@ class PortesTest {
      *                       │
      *                     c (100,100)
      */
+    /** Les allées sous la forme [de, a], pour les comparer simplement. */
+    private static List<List<String>> paires(PlanEditable p) {
+        return p.aretes.stream().map(a -> List.of(a.de(), a.a())).toList();
+    }
+
     private static PlanEditable plan() {
         var n = new LinkedHashMap<String, CampusDocument.Noeud>();
         n.put("a", new CampusDocument.Noeud(List.of(0, 0), "Entrée"));
@@ -22,7 +27,7 @@ class PortesTest {
         n.put("c", new CampusDocument.Noeud(List.of(100, 100), null));
         return new PlanEditable(new CampusDocument(null, null,
                 List.of(new CampusDocument.Depart("entree", "Entrée", "a")), List.of(), n,
-                List.of(List.of("a", "b"), List.of("b", "c"))));
+                List.of(CampusDocument.Arete.simple("a", "b"), CampusDocument.Arete.simple("b", "c"))));
     }
 
     @Test
@@ -33,7 +38,7 @@ class PortesTest {
         assertThat(porte).isEqualTo("porte-lieu-biblio");
         assertThat(p.noeuds.get(porte).xy()).containsExactly(40, 0);
         // a–b remplacée, à la même place, par a–porte puis porte–b
-        assertThat(p.aretes).containsExactly(List.of("a", "porte-lieu-biblio"), List.of("porte-lieu-biblio", "b"), List.of("b", "c"));
+        assertThat(paires(p)).containsExactly(List.of("a", "porte-lieu-biblio"), List.of("porte-lieu-biblio", "b"), List.of("b", "c"));
     }
 
     @Test
@@ -41,8 +46,8 @@ class PortesTest {
         var p = plan();
         Portes.rattacher(p, "porte-lieu-x", 30, 10);
         double total = p.aretes.stream().mapToDouble(a -> {
-            var u = p.xy(a.get(0));
-            var v = p.xy(a.get(1));
+            var u = p.xy(a.de());
+            var v = p.xy(a.a());
             return Math.hypot(u[0] - v[0], u[1] - v[1]);
         }).sum();
         assertThat(total).isEqualTo(200.0);
@@ -53,7 +58,7 @@ class PortesTest {
         var p = plan();
         assertThat(Portes.rattacher(p, "porte-lieu-x", 101, -30)).isEqualTo("b");   // projection à 1 px de b
         assertThat(p.noeuds).doesNotContainKey("porte-lieu-x");
-        assertThat(p.aretes).hasSize(2);
+        assertThat(paires(p)).hasSize(2);
     }
 
     @Test
@@ -61,7 +66,7 @@ class PortesTest {
         var p = plan();
         var porte = Portes.rattacher(p, "porte-lieu-x", 130, 60);   // 30 px de b–c, loin de a–b
         assertThat(p.noeuds.get(porte).xy()).containsExactly(100, 60);
-        assertThat(p.aretes).contains(List.of("b", porte), List.of(porte, "c"));
+        assertThat(paires(p)).contains(List.of("b", porte), List.of(porte, "c"));
     }
 
     @Test
@@ -69,7 +74,7 @@ class PortesTest {
         var p = new PlanEditable(new CampusDocument(null, null, List.of(), List.of(), new LinkedHashMap<>(), List.of()));
         var porte = Portes.rattacher(p, "porte-lieu-x", 12, 34);
         assertThat(p.noeuds.get(porte).xy()).containsExactly(12, 34);
-        assertThat(p.aretes).isEmpty();
+        assertThat(paires(p)).isEmpty();
     }
 
     @Test
@@ -85,7 +90,7 @@ class PortesTest {
         Portes.rattacher(p, "porte-lieu-x", 40, 25);
         Portes.liberer(p, "porte-lieu-x");
         assertThat(p.noeuds).doesNotContainKey("porte-lieu-x");
-        assertThat(p.aretes).containsExactly(List.of("a", "b"), List.of("b", "c"));
+        assertThat(paires(p)).containsExactly(List.of("a", "b"), List.of("b", "c"));
     }
 
     @Test

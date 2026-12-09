@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { compteTest, nettoyer } from './nettoyage.ts'
 
 // Phase 1 de l'outil d'administration, de bout en bout, contre la plateforme lancée (docker compose up).
-// Chaque exécution crée son propre site (e2e-xxxx) et son propre compte éditeur : rien n'est modifié sur l'EPT ni l'UAM.
+// Chaque exécution crée son propre site (e2e-xxxx) et son propre compte éditeur, supprimés à la fin (même en cas
+// d'échec) : rien n'est modifié sur l'EPT ni l'UAM.
 
-const ADMIN = process.env.E2E_ADMIN_IDENTIFIANT ?? process.env.CAMPUS_ADMIN_IDENTIFIANT ?? 'admin'
-const MOT_DE_PASSE = process.env.E2E_ADMIN_MOT_DE_PASSE ?? process.env.CAMPUS_ADMIN_MOT_DE_PASSE ?? ''
 
 const suffixe = Date.now().toString(36)
 const SITE = `e2e-${suffixe}`
@@ -35,6 +35,12 @@ async function connexion(page: Page, identifiant: string, motDePasse: string) {
   await expect(page.getByRole('heading', { name: 'Sites' })).toBeVisible()
 }
 
+/** Connexion avec le compte ADMIN de test de cette exécution (voir preparation.ts). */
+async function connexionTest(page: Page) {
+  const { identifiant, motDePasse } = compteTest()
+  await connexion(page, identifiant, motDePasse)
+}
+
 /** Clic sur le plan de l'éditeur, en proportion de sa taille (0..1). */
 async function cliquerPlan(page: Page, fx: number, fy: number) {
   const carte = page.locator('.plan-editeur')
@@ -63,12 +69,10 @@ async function publier(page: Page, numero: number, commentaire: string) {
 
 test.describe.configure({ mode: 'serial' })
 
-test.beforeAll(() => {
-  if (!MOT_DE_PASSE) throw new Error('Définissez E2E_ADMIN_MOT_DE_PASSE (ou CAMPUS_ADMIN_MOT_DE_PASSE) pour lancer les tests de bout en bout.')
-})
+test.afterAll(() => nettoyer({ sites: [SITE], comptes: [EDITEUR] }))
 
 test('un site neuf se configure dans l’outil mais ne se publie pas sans allées', async ({ page }) => {
-  await connexion(page, ADMIN, MOT_DE_PASSE)
+  await connexionTest(page)
 
   // Nouveau site
   await page.getByRole('button', { name: 'Nouveau site' }).click()
@@ -113,7 +117,7 @@ test('un site neuf se configure dans l’outil mais ne se publie pas sans allée
 })
 
 test('avec des allées, le lieu est rattaché, publié, visible dans le guide ; une version se restaure', async ({ page }) => {
-  await connexion(page, ADMIN, MOT_DE_PASSE)
+  await connexionTest(page)
   await page.goto(`/#/admin/sites/${SITE}`)
 
   // Import d'un campus.json avec allées dans le brouillon, puis remise du vrai plan
@@ -181,7 +185,7 @@ test('le guide de l’EPT calcule toujours ses itinéraires', async ({ page }) =
 })
 
 test('un éditeur ne voit que les sites qui lui sont attribués', async ({ page }) => {
-  await connexion(page, ADMIN, MOT_DE_PASSE)
+  await connexionTest(page)
   await page.getByRole('link', { name: 'Utilisateurs' }).click()
   await page.getByRole('button', { name: 'Nouveau compte' }).click()
   await page.getByLabel('Identifiant de connexion').fill(EDITEUR)

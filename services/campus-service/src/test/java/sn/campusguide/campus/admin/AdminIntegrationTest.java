@@ -83,6 +83,28 @@ class AdminIntegrationTest extends BaseIntegration {
     }
 
     @Test
+    void uneSaisieIncompleteEstUneErreurDeFormulaireEtNeComptePasCommeUnEssai() throws Exception {
+        for (var corps : List.of(
+                Map.of("identifiant", ADMIN, "motDePasse", ""),
+                Map.of("identifiant", ADMIN),
+                Map.of("identifiant", "  ", "motDePasse", "x"),
+                Map.<String, Object>of()))
+            envoyer(post("/api/admin/connexion"), null, corps).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Saisissez l'identifiant et le mot de passe."));
+        // Six saisies vides de plus : toujours 400, jamais 429 (le limiteur ne les compte pas)
+        for (int k = 0; k < 6; k++)
+            envoyer(post("/api/admin/connexion").header("X-Real-IP", "10.9.9.9"), null, Map.of("identifiant", ADMIN, "motDePasse", ""))
+                    .andExpect(status().isBadRequest());
+        jetonAdmin();
+    }
+
+    @Test
+    void unMotDePasseTropLongPourBcryptEstUnRefusOrdinaire() throws Exception {
+        envoyer(post("/api/admin/connexion").header("X-Real-IP", "10.9.9.8"), null, Map.of("identifiant", ADMIN, "motDePasse", "é".repeat(60)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unEditeurNeGereQueSesSites() throws Exception {
         var admin = jetonAdmin();
         var identifiant = "editeur-" + UUID.randomUUID().toString().substring(0, 6);
@@ -261,6 +283,98 @@ class AdminIntegrationTest extends BaseIntegration {
                 .hasMessageContaining("ne peut être ni modifiée ni supprimée");
         assertThatThrownBy(() -> jdbc.update("delete from site_version where site_id = 'ept'"))
                 .hasMessageContaining("ne peut être ni modifiée ni supprimée");
+    }
+
+    @Test
+    void lesAttributsDesAlleesSontPubliesEtExportesSansToucherAuxAlleesSimples() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + revision(jeton, site), site), jeton, Map.of("operations", List.of(
+                Map.of("type", "modifier-aretes", "aretes", List.of(List.of("c", "b")), "escalier", true, "libelle", "Escalier du labo"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brouillon.document.aretes[1].escalier").value(true));
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+
+        var export = envoyer(get("/api/sites/{s}/export", site), null, null).andReturn().getResponse().getContentAsString();
+        assertThat(lire(export).get("aretes").toString())
+                .isEqualTo("[[\"a\",\"b\"],{\"de\":\"b\",\"a\":\"c\",\"escalier\":true,\"libelle\":\"Escalier du labo\"}]");
+        envoyer(get("/api/admin/journal?site=" + site), jeton, null)
+                .andExpect(jsonPath("$[?(@.action == 'ALLEES_MODIFIEES')].detail").value(hasItem("1 allée modifiée")));
+    }
+
+    @Test
+    void unePorteChoisieALaMainNeBougePlusQuandLeLieuEstDeplace() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + revision(jeton, site), site), jeton, Map.of("operations", List.of(
+                Map.of("type", "porte", "cible", "lieu", "id", "labo", "noeud", "a"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.brouillon.document.lieux[0].noeud").value("a"))
+                .andExpect(jsonPath("$.brouillon.document.lieux[0].porteManuelle").value(true));
+
+        envoyer(put("/api/admin/sites/{s}/brouillon/lieux/labo?revision=" + revision(jeton, site), site), jeton,
+                Map.of("nom", "Labo", "xy", List.of(480, 420))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.document.lieux[0].noeud").value("a"))
+                .andExpect(jsonPath("$.document.lieux[0].porteManuelle").value(true))
+                .andExpect(jsonPath("$.document.lieux[0].xy[0]").value(480));
+        // Le marquage ne sort jamais vers le guide public
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+        envoyer(get("/api/sites/{s}", site), null, null).andExpect(jsonPath("$.lieux[0].porteManuelle").doesNotExist());
+    }
+
+    @Test
+    void unLotEstAppliqueEnToutOuRien() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        int r = revision(jeton, site);
+        envoyer(post("/api/admin/sites/{s}/brouillon/allees?revision=" + r, site), jeton, Map.of("operations", List.of(
+                Map.of("type", "deplacer-noeud", "noeud", "a", "xy", List.of(120, 110)),
+                Map.of("type", "supprimer-noeud", "noeud", "inconnu"))))
+                .andExpect(status().isNotFound());
+        envoyer(get("/api/admin/sites/{s}/brouillon", site), jeton, null)
+                .andExpect(jsonPath("$.revision").value(r))
+                .andExpect(jsonPath("$.document.noeuds.a.xy[0]").value(100));
+    }
+
+    // --- Suppression d'un site ---------------------------------------------------------------------
+
+    @Test
+    void unAdminSupprimeUnSiteAvecSesVersionsEtSesImages() throws Exception {
+        var jeton = jetonAdmin();
+        var site = nouvelId();
+        envoyer(post("/api/admin/sites/import?id=" + site), jeton, campusAvecAllees()).andExpect(status().isCreated());
+        envoyer(post("/api/admin/sites/{s}/publier?revision=" + revision(jeton, site), site), jeton, null).andExpect(status().isOk());
+        var chemin = corps(mvc.perform(multipart("/api/admin/sites/{s}/fichiers", site)
+                .file(new MockMultipartFile("fichier", "plan.svg", "image/svg+xml", SVG.getBytes(StandardCharsets.UTF_8)))
+                .header("Authorization", "Bearer " + jeton)).andExpect(status().isCreated())).get("chemin").asString();
+
+        envoyer(delete("/api/admin/sites/{s}", site), jeton, null).andExpect(status().isNoContent());
+
+        envoyer(get("/api/sites/{s}", site), null, null).andExpect(status().isNotFound());
+        envoyer(get("/api/sites/" + site + "/" + chemin), null, null).andExpect(status().isNotFound());
+        envoyer(get("/api/admin/sites/{s}/brouillon", site), jeton, null).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from site_version where site_id = ?", Integer.class, site)).isZero();
+        envoyer(get("/api/admin/journal?site=" + site), jeton, null).andExpect(jsonPath("$[0].action").value("SITE_SUPPRIME"));
+        envoyer(delete("/api/admin/sites/{s}", site), jeton, null).andExpect(status().isNotFound());
+        // Le verrou des versions reste entier pour tous les autres sites
+        assertThatThrownBy(() -> jdbc.update("delete from site_version where site_id = 'ept'"))
+                .hasMessageContaining("ne peut être ni modifiée ni supprimée");
+    }
+
+    @Test
+    void lesSitesDeDepartEtLesEditeursNeSupprimentPas() throws Exception {
+        var admin = jetonAdmin();
+        envoyer(delete("/api/admin/sites/ept"), admin, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("site de départ")));
+        var identifiant = "editeur-" + UUID.randomUUID().toString().substring(0, 6);
+        envoyer(post("/api/admin/utilisateurs"), admin,
+                Map.of("identifiant", identifiant, "motDePasse", "mot-de-passe-editeur", "role", "EDITEUR", "sites", List.of("uam")))
+                .andExpect(status().isCreated());
+        envoyer(delete("/api/admin/sites/uam"), connexion(identifiant, "mot-de-passe-editeur"), null).andExpect(status().isForbidden());
+        envoyer(get("/api/sites/uam"), null, null).andExpect(status().isOk());
     }
 
     // --- Fichiers ------------------------------------------------------------------------------------

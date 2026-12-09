@@ -61,7 +61,7 @@ public class SiteService {
         var n = new LinkedHashMap<String, CampusDocument.Noeud>();
         noeuds.findAllBySiteIdOrderByOrdre(siteId)
                 .forEach(x -> n.put(x.getId(), new CampusDocument.Noeud(List.of(x.getX(), x.getY()), x.getNom())));
-        var a = aretes.findAllBySiteIdOrderByOrdre(siteId).stream().map(x -> List.of(x.getNoeudA(), x.getNoeudB())).toList();
+        var a = aretes.findAllBySiteIdOrderByOrdre(siteId).stream().map(AreteEntity::versDocument).toList();
         return new CampusDocument(doc.ecole(), doc.carte(), doc.departs(), doc.lieux(), n, a);
     }
 
@@ -82,6 +82,16 @@ public class SiteService {
         noeuds.supprimerDuSite(siteId);
         sites.findById(siteId).ifPresent(s -> { sites.delete(s); sites.flush(); });
         enregistrer(siteId, doc);
+    }
+
+    /** Retire le site publié et tout son contenu (allées, départs, lieux, nœuds). Sans effet s'il n'est pas publié. */
+    @Transactional
+    public void supprimer(String siteId) {
+        aretes.supprimerDuSite(siteId);   // ordre imposé par les clés étrangères
+        departs.supprimerDuSite(siteId);
+        lieux.supprimerDuSite(siteId);
+        noeuds.supprimerDuSite(siteId);
+        sites.findById(siteId).ifPresent(sites::delete);
     }
 
     /** Identifiant proposé pour un campus.json sans identifiant explicite : le nom de l'école, sans accents ni espaces. */
@@ -113,7 +123,7 @@ public class SiteService {
         noeuds.saveAllAndFlush(n);
 
         var a = new ArrayList<AreteEntity>();
-        doc.aretes().forEach(x -> a.add(new AreteEntity(siteId, x.get(0), x.get(1), a.size())));
+        doc.aretes().forEach(x -> a.add(new AreteEntity(siteId, x, a.size())));
         aretes.saveAll(a);
 
         var d = new ArrayList<DepartEntity>();
