@@ -93,6 +93,13 @@ export function EditeurSitePage() {
   }), [id, brouillon, docVu, executer, annoncer, mode, selection, selectionner, nouveau, onglet,
     modifierGraphe, annuler, retablir, peutAnnuler, peutRetablir, enregistrement, charger])
 
+  // Les messages de succès (flottants) s'effacent d'eux-mêmes ; les erreurs restent jusqu'à la prochaine action
+  useEffect(() => {
+    if (!message || message.erreur) return
+    const t = setTimeout(() => setMessage(null), 4000)
+    return () => clearTimeout(t)
+  }, [message])
+
   // Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) dans l'onglet Allées, hors des champs de saisie
   useEffect(() => {
     if (onglet !== 'allees') return
@@ -133,7 +140,7 @@ export function EditeurSitePage() {
           <EtatEnregistrementAffiche etat={enregistrement} onRecharger={charger} />
         </div>
         {message && (
-          <p className={message.erreur ? 'admin-erreur' : 'admin-succes'} role={message.erreur ? 'alert' : 'status'}>
+          <p className={(message.erreur ? 'admin-erreur' : 'admin-succes') + ' editeur-message'} role={message.erreur ? 'alert' : 'status'}>
             {message.texte}
             {message.conflit && <button className="btn btn-petit btn-contour" onClick={() => { setMessage(null); charger() }}>Recharger</button>}
           </p>

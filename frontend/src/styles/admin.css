@@ -173,3 +173,7 @@ path.admin-allee { cursor:pointer; }
 .admin-avertissements { display:block; }
 .admin-avertissements ul { margin:6px 0; padding-left:20px; }
 .admin-avertissements p { margin:6px 0 0; }
+
+/* Messages de l'éditeur : flottants, pour ne jamais décaler la carte pendant un tracé ou un déplacement */
+.editeur-message { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:1500; margin:0;
+  max-width:min(760px, calc(100% - 32px)); box-shadow:0 8px 24px rgba(16,24,40,.18); }

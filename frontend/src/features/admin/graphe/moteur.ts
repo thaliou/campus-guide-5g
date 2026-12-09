@@ -6,7 +6,10 @@ import type { Arete, AreteFichier, Depart, Lieu, Noeud, Point } from '../../../s
 
 export type Operation =
   | { type: 'tracer'; points: Point[]; tolerance?: number }
-  | { type: 'deplacer-noeud'; noeud: string; xy: Point }
+  /** Avec tolerance : le point lâché s'accroche (fusion avec un point proche, ou découpe d'une allée proche). */
+  | { type: 'deplacer-noeud'; noeud: string; xy: Point; tolerance?: number }
+  /** Relie les points posés sur une allée sans y être reliés (tous, ou ceux donnés). */
+  | { type: 'relier-points'; noeuds?: string[] }
   | { type: 'nommer-noeud'; noeud: string; nom: string }
   | { type: 'supprimer-noeud'; noeud: string }
   | { type: 'supprimer-aretes'; aretes: [string, string][] }
@@ -93,9 +96,11 @@ export function appliquer(p: Plan, operations: Operation[]): string[] {
       }
       case 'deplacer-noeud': {
         const [x, y] = dansLePlan(p, op.xy)
-        deplacerNoeud(p, op.noeud, x, y)
+        if (op.tolerance == null) deplacerNoeud(p, op.noeud, x, y)
+        else deplacerEtAccrocher(p, op.noeud, x, y, Math.max(0.5, Math.min(200, op.tolerance)))
         break
       }
+      case 'relier-points': relierPointsSurAllees(p, op.noeuds); break
       case 'nommer-noeud': nommerNoeud(p, op.noeud, nomPropre(op.nom)); break
       case 'supprimer-noeud': repares.push(...supprimerNoeud(p, op.noeud)); break
       case 'supprimer-aretes': repares.push(...supprimerAllees(p, op.aretes)); break
@@ -322,6 +327,76 @@ function tracer(p: Plan, points: Point[], tolerance: number) {
 function deplacerNoeud(p: Plan, id: string, x: number, y: number) {
   const n = noeud(p, id)
   p.noeuds.set(id, { xy: [x, y], ...(n.nom !== undefined && { nom: n.nom }) })
+}
+
+/** Distance (pixels du plan) en deçà de laquelle un point est considéré posé sur une allée. */
+export const SUR_ALLEE = 3
+
+/** Déplace un point et l'accroche là où il est lâché : fusion avec un point proche, sinon découpe d'une allée proche. */
+function deplacerEtAccrocher(p: Plan, id: string, x: number, y: number, tolerance: number) {
+  deplacerNoeud(p, id, x, y)
+  let autre: string | null = null
+  let dmin = Number.MAX_VALUE
+  for (const [k, n] of p.noeuds) {
+    if (k === id) continue
+    const d = distance(n.xy, x, y)
+    if (d < dmin) { dmin = d; autre = k }
+  }
+  if (autre !== null && dmin <= tolerance) {
+    fusionnerNoeuds(p, autre, id)
+    return
+  }
+  const allee = alleeProcheSansToucher(p, id, x, y)
+  if (allee && allee.distance <= tolerance) {
+    deplacerNoeud(p, id, arrondi(allee.x), arrondi(allee.y))
+    insererDans(p, allee.indice, id)
+  }
+}
+
+/** Relie les points posés sur une allée (à moins de SUR_ALLEE px) sans en être une extrémité ; renvoie ces points. */
+function relierPointsSurAllees(p: Plan, noeuds?: string[]): string[] {
+  const relies: string[] = []
+  for (const id of [...p.noeuds.keys()]) {
+    if (noeuds && !noeuds.includes(id)) continue
+    const [x, y] = xy(p, id)
+    const allee = alleeProcheSansToucher(p, id, x, y)
+    if (!allee || allee.distance > SUR_ALLEE) continue
+    insererDans(p, allee.indice, id)
+    relies.push(id)
+  }
+  return relies
+}
+
+/** Points posés sur une allée sans y être reliés : point -> allée (contrôle avant publication). */
+export function pointsSurAllees(g: Graphe): Map<string, Arete> {
+  const p = versPlan(g)
+  const r = new Map<string, Arete>()
+  for (const [id, n] of p.noeuds) {
+    const allee = alleeProcheSansToucher(p, id, n.xy[0], n.xy[1])
+    if (allee && allee.distance <= SUR_ALLEE) r.set(id, p.aretes[allee.indice])
+  }
+  return r
+}
+
+function alleeProcheSansToucher(p: Plan, id: string, x: number, y: number): Projection | null {
+  let meilleure: Projection | null = null
+  p.aretes.forEach((e, i) => {
+    if (touche(e, id)) return
+    const pr = projeter(xy(p, e.de), xy(p, e.a), x, y, i)
+    // Projection sur une extrémité : le point est près d'un autre point, pas « sur » l'allée
+    if (distance(xy(p, e.de), pr.x, pr.y) < ACCROCHE_EXTREMITE || distance(xy(p, e.a), pr.x, pr.y) < ACCROCHE_EXTREMITE) return
+    if (!meilleure || pr.distance < meilleure.distance) meilleure = pr
+  })
+  return meilleure
+}
+
+/** Coupe l'allée i avec un point existant : de–a devient de–noeud puis noeud–a (sans créer de doublon). */
+function insererDans(p: Plan, i: number, id: string) {
+  const e = p.aretes[i]
+  p.aretes.splice(i, 1)
+  let k = i
+  if (!existe(p, e.de, id)) p.aretes.splice(k++, 0, entre(e, e.de, id))
+  if (!existe(p, id, e.a)) p.aretes.splice(k, 0, entre(e, id, e.a))
 }
 
 function nommerNoeud(p: Plan, id: string, nom: string | undefined) {

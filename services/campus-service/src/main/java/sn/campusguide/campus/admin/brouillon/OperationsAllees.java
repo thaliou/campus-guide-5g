@@ -31,12 +31,14 @@ public final class OperationsAllees {
      *       libelle ; absent = inchangé, libellé vide = effacé), inverser (retourne le sens)</li>
      *   <li>{@code porte} : cible (lieu ou depart), id, et noeud, ou arete + xy (point de l'allée), ou auto</li>
      *   <li>{@code restaurer-graphe} : graphe (nœuds, allées, portes) — annuler / rétablir dans l'éditeur</li>
+     *   <li>{@code deplacer-noeud} avec {@code tolerance} : le point lâché s'accroche (fusion avec un point, découpe d'une allée)</li>
+     *   <li>{@code relier-points} : noeuds (facultatif) — relie les points posés sur une allée sans y être reliés</li>
      * </ul>
      */
     public record Operation(String type, List<List<Integer>> points, Double tolerance, String noeud, List<Integer> xy, String nom,
                             String garde, String absorbe, List<List<String>> aretes,
                             Boolean escalier, Boolean accessibleFauteuil, Boolean sensUnique, String libelle, Boolean inverser,
-                            String cible, String id, List<String> arete, Boolean auto, EtatGraphe graphe) {}
+                            String cible, String id, List<String> arete, Boolean auto, EtatGraphe graphe, List<String> noeuds) {}
 
     /** Une porte dans un état du graphe : son nœud, et si elle a été choisie à la main. */
     public record EtatPorte(String noeud, Boolean porteManuelle) {}
@@ -63,8 +65,10 @@ public final class OperationsAllees {
                 }
                 case "deplacer-noeud" -> {
                     var xy = dansLePlan(p, op.xy());
-                    Allees.deplacerNoeud(p, op.noeud(), xy[0], xy[1]);
+                    if (op.tolerance() == null) Allees.deplacerNoeud(p, op.noeud(), xy[0], xy[1]);
+                    else Allees.deplacerEtAccrocher(p, op.noeud(), xy[0], xy[1], Math.max(0.5, Math.min(200, op.tolerance())));
                 }
+                case "relier-points" -> Allees.relierPointsSurAllees(p, op.noeuds());
                 case "nommer-noeud" -> Allees.nommerNoeud(p, op.noeud(), nom(op.nom()));
                 case "supprimer-noeud" -> repares.addAll(Allees.supprimerNoeud(p, op.noeud()));
                 case "supprimer-aretes" -> repares.addAll(Allees.supprimerAllees(p, paires(op.aretes())));

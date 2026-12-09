@@ -2322,6 +2322,695 @@
         }
       ],
       "erreur": "point inconnu"
+    },
+    {
+      "nom": "jonction en T : un tracé qui se termine sur une allée la coupe et partage le point",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "tracer",
+          "points": [
+            [
+              80,
+              300
+            ],
+            [
+              80,
+              104
+            ]
+          ],
+          "tolerance": 10
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "n-1": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "n-2": {
+            "xy": [
+              80,
+              100
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "n-2"
+          ],
+          [
+            "n-2",
+            "b"
+          ],
+          [
+            "n-1",
+            "n-2"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "jonction en T très zoomé (tolérance 1,25 px) : fin exactement sur le trait",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "tracer",
+          "points": [
+            [
+              150,
+              0
+            ],
+            [
+              150,
+              100
+            ]
+          ],
+          "tolerance": 1.25
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "n-1": {
+            "xy": [
+              150,
+              0
+            ]
+          },
+          "n-2": {
+            "xy": [
+              150,
+              100
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "n-2"
+          ],
+          [
+            "n-2",
+            "b"
+          ],
+          [
+            "n-1",
+            "n-2"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "jonction en T très dézoomé (tolérance 80 px) : départ et fin sur deux allées",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              0,
+              400
+            ]
+          },
+          "d": {
+            "xy": [
+              200,
+              400
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "tracer",
+          "points": [
+            [
+              100,
+              140
+            ],
+            [
+              100,
+              340
+            ]
+          ],
+          "tolerance": 80
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              0,
+              400
+            ]
+          },
+          "d": {
+            "xy": [
+              200,
+              400
+            ]
+          },
+          "n-1": {
+            "xy": [
+              100,
+              100
+            ]
+          },
+          "n-2": {
+            "xy": [
+              100,
+              400
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "n-1"
+          ],
+          [
+            "n-1",
+            "b"
+          ],
+          [
+            "c",
+            "n-2"
+          ],
+          [
+            "n-2",
+            "d"
+          ],
+          [
+            "n-1",
+            "n-2"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "un point lâché sur une allée s'y accroche : l'allée est coupée en ce point",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              80,
+              200
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "deplacer-noeud",
+          "noeud": "d",
+          "xy": [
+            82,
+            103
+          ],
+          "tolerance": 10
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              82,
+              100
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "d"
+          ],
+          [
+            "d",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "un point lâché sur un autre point fusionne avec lui",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              80,
+              200
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "deplacer-noeud",
+          "noeud": "d",
+          "xy": [
+            198,
+            105
+          ],
+          "tolerance": 10
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "b"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "un point lâché loin de tout ne s'accroche à rien",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              80,
+              200
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "deplacer-noeud",
+          "noeud": "d",
+          "xy": [
+            90,
+            150
+          ],
+          "tolerance": 10
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              90,
+              150
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      }
+    },
+    {
+      "nom": "relier les points posés sur une allée sans y être reliés (à moins de 3 px)",
+      "graphe": {
+        "carte": {
+          "largeur": 1000,
+          "hauteur": 1000
+        },
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              80,
+              102
+            ]
+          },
+          "e": {
+            "xy": [
+              150,
+              106
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ],
+          [
+            "c",
+            "e"
+          ]
+        ]
+      },
+      "operations": [
+        {
+          "type": "relier-points"
+        }
+      ],
+      "attendu": {
+        "noeuds": {
+          "a": {
+            "xy": [
+              0,
+              100
+            ]
+          },
+          "b": {
+            "xy": [
+              200,
+              100
+            ]
+          },
+          "c": {
+            "xy": [
+              80,
+              300
+            ]
+          },
+          "d": {
+            "xy": [
+              80,
+              102
+            ]
+          },
+          "e": {
+            "xy": [
+              150,
+              106
+            ]
+          }
+        },
+        "aretes": [
+          [
+            "a",
+            "d"
+          ],
+          [
+            "d",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ],
+          [
+            "c",
+            "e"
+          ]
+        ]
+      }
     }
   ]
 }

@@ -235,6 +235,13 @@ public class BrouillonService {
         });
     }
 
+    /** Points posés sur une allée sans y être reliés (contrôle avant publication) : point -> « de – a ». */
+    public static java.util.Map<String, String> pointsSurAllees(CampusDocument doc) {
+        var r = new java.util.LinkedHashMap<String, String>();
+        Allees.pointsSurAllees(new PlanEditable(doc)).forEach((n, e) -> r.put(n, e.de() + " – " + e.a()));
+        return r;
+    }
+
     /** Applique les opérations dans l'ordre ; si l'une échoue, aucune n'est enregistrée. Une ligne de journal par lot. */
     @Transactional
     public ResultatAllees modifierAllees(String siteId, int revision, SaisieAllees s, String auteur) {

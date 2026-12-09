@@ -32,9 +32,91 @@ final class Allees {
         }
     }
 
+    /** Distance (pixels du plan) en deçà de laquelle un point est considéré posé sur une allée. */
+    static final double SUR_ALLEE = 3;
+
     static void deplacerNoeud(PlanEditable p, String noeud, int x, int y) {
         var n = noeud(p, noeud);
         p.noeuds.put(noeud, new CampusDocument.Noeud(List.of(x, y), n.nom()));
+    }
+
+    /**
+     * Déplace un point et l'accroche là où il est lâché : sur un autre point (à moins de la tolérance), les deux sont
+     * fusionnés (le point visé reste) ; sinon sur une allée qui ne le touche pas, l'allée est coupée en ce point.
+     */
+    static void deplacerEtAccrocher(PlanEditable p, String noeud, int x, int y, double tolerance) {
+        deplacerNoeud(p, noeud, x, y);
+        String autre = null;
+        double dmin = Double.MAX_VALUE;
+        for (var id : p.noeuds.keySet()) {
+            if (id.equals(noeud)) continue;
+            double d = Graphe.distance(p.xy(id), x, y);
+            if (d < dmin) { dmin = d; autre = id; }
+        }
+        if (autre != null && dmin <= tolerance) {
+            fusionnerNoeuds(p, autre, noeud);
+            return;
+        }
+        var allee = alleeProcheSansToucher(p, noeud, x, y);
+        if (allee != null && allee.distance() <= tolerance) {
+            int px = (int) Math.round(allee.x()), py = (int) Math.round(allee.y());
+            deplacerNoeud(p, noeud, px, py);
+            insererDans(p, allee.indice(), noeud);
+        }
+    }
+
+    /**
+     * Relie les points posés sur une allée (à moins de {@value #SUR_ALLEE} px) sans en être une extrémité : l'allée est
+     * coupée en ce point, qui ne bouge pas. {@code noeuds} null : tous les points concernés.
+     *
+     * @return les points reliés
+     */
+    static List<String> relierPointsSurAllees(PlanEditable p, List<String> noeuds) {
+        var relies = new ArrayList<String>();
+        for (var id : List.copyOf(p.noeuds.keySet())) {
+            if (noeuds != null && !noeuds.contains(id)) continue;
+            var xy = p.xy(id);
+            var allee = alleeProcheSansToucher(p, id, xy[0], xy[1]);
+            if (allee == null || allee.distance() > SUR_ALLEE) continue;
+            insererDans(p, allee.indice(), id);
+            relies.add(id);
+        }
+        return relies;
+    }
+
+    /** Les points posés sur une allée sans y être reliés : point -> allée (de, a). Ordre des points du fichier. */
+    static java.util.Map<String, Arete> pointsSurAllees(PlanEditable p) {
+        var r = new java.util.LinkedHashMap<String, Arete>();
+        for (var id : p.noeuds.keySet()) {
+            var xy = p.xy(id);
+            var allee = alleeProcheSansToucher(p, id, xy[0], xy[1]);
+            if (allee != null && allee.distance() <= SUR_ALLEE) r.put(id, p.aretes.get(allee.indice()));
+        }
+        return r;
+    }
+
+    /** L'allée la plus proche de (x, y) parmi celles qui ne touchent pas {@code noeud} (ni n'y mènent déjà), ou null. */
+    private static Graphe.Projection alleeProcheSansToucher(PlanEditable p, String noeud, double x, double y) {
+        Graphe.Projection meilleure = null;
+        for (int i = 0; i < p.aretes.size(); i++) {
+            var e = p.aretes.get(i);
+            if (e.touche(noeud)) continue;
+            var pr = Graphe.projeter(p.xy(e.de()), p.xy(e.a()), x, y, i);
+            // Projection sur une extrémité : le point est près d'un autre point, pas « sur » l'allée
+            if (Graphe.distance(p.xy(e.de()), pr.x(), pr.y()) < Portes.ACCROCHE_EXTREMITE
+                    || Graphe.distance(p.xy(e.a()), pr.x(), pr.y()) < Portes.ACCROCHE_EXTREMITE) continue;
+            if (meilleure == null || pr.distance() < meilleure.distance()) meilleure = pr;
+        }
+        return meilleure;
+    }
+
+    /** Coupe l'allée i avec un point existant : de–a devient de–noeud puis noeud–a (sans créer de doublon). */
+    private static void insererDans(PlanEditable p, int i, String noeud) {
+        var e = p.aretes.get(i);
+        p.aretes.remove(i);
+        int k = i;
+        if (!Graphe.existe(p, e.de(), noeud)) p.aretes.add(k++, e.entre(e.de(), noeud));
+        if (!Graphe.existe(p, noeud, e.a())) p.aretes.add(k, e.entre(noeud, e.a()));
     }
 
     /** Nom de repère (« Carrefour des sports »), cité dans les étapes de l'itinéraire ; null pour l'effacer. */

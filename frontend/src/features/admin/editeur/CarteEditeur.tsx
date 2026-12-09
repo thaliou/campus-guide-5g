@@ -161,7 +161,8 @@ export function CarteEditeur() {
           else if (!mode.garde) setMode({ type: 'fusionner', garde: id })
           else if (mode.garde !== id) setMode({ type: 'fusionner', garde: mode.garde, absorbe: id })
         })
-        m.on('dragend', () => envoyer([{ type: 'deplacer-noeud', noeud: id, xy: dansLePlan(m.getLatLng()) }], 'Point déplacé.'))
+        // Lâché sur un point ou une allée (à moins de 10 px à l'écran) : il s'y accroche (fusion ou découpe)
+        m.on('dragend', () => envoyer([{ type: 'deplacer-noeud', noeud: id, xy: dansLePlan(m.getLatLng()), tolerance: tolerance() }], 'Point déplacé.'))
       }
     }
 

@@ -51,6 +51,8 @@ export interface EtatPublication {
   problemes: string[]
   /** À vérifier, sans empêcher de publier (ex. lieu inaccessible sans escaliers). */
   avertissements: string[]
+  /** Points posés sur une allée sans y être reliés (bouton « Relier »). */
+  pointsARelier: string[]
   versions: Version[]
 }
 

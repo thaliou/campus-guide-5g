@@ -46,6 +46,14 @@ export function OngletPublier() {
     setRecharge((x) => x + 1)
   }
 
+  /** Relie à leur allée les points posés dessus sans y être reliés (découpe de l'allée en ce point). */
+  const relier = async () => {
+    if (!etat) return
+    const n = etat.pointsARelier.length
+    await executer(async (r) => (await api.allees(siteId, r, [{ type: 'relier-points', noeuds: etat.pointsARelier }])).brouillon,
+      n > 1 ? `${n} points reliés à leur allée.` : 'Point relié à son allée.')
+  }
+
   const importer = async (doc: unknown) => {
     setDialogue(null)
     if (await executer((r) => api.importerBrouillon(siteId, r, doc), 'campus.json importé dans le brouillon.')) setRecharge((x) => x + 1)
@@ -79,10 +87,21 @@ export function OngletPublier() {
             )}
           </div>
         )}
-        {etat && !bloque && etat.avertissements.length > 0 && (
+        {etat && etat.pointsARelier.length > 0 && (
+          <div className="admin-avertissement admin-avertissements">
+            <b>{etat.pointsARelier.length > 1 ? `${etat.pointsARelier.length} points posés` : 'Un point posé'} sur une allée sans y être relié{etat.pointsARelier.length > 1 ? 's' : ''}</b>
+            <p>Sur le plan, le point semble sur l'allée, mais les itinéraires ne peuvent pas passer de l'un à l'autre
+              (cela peut rendre des lieux inaccessibles). « Relier » coupe l'allée en ce point.</p>
+            <ul>{etat.avertissements.filter((a) => a.startsWith('Point posé')).map((a) => <li key={a}>{a.replace(/^Point posé sur une allée sans y être relié : /, '')}</li>)}</ul>
+            <div className="admin-actions">
+              <button className="btn btn-petit btn-vert" onClick={relier}>Relier</button>
+            </div>
+          </div>
+        )}
+        {etat && !bloque && etat.avertissements.some((a) => !a.startsWith('Point posé')) && (
           <div className="admin-avertissement admin-avertissements">
             <b>À vérifier (la publication reste possible) :</b>
-            <ul>{etat.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>
+            <ul>{etat.avertissements.filter((a) => !a.startsWith('Point posé')).map((a) => <li key={a}>{a}</li>)}</ul>
             <p>Dans le guide, l'option « Trajet accessible » dira aux visiteurs concernés qu'aucun trajet sans escaliers n'existe.
               Pour y remédier, tracez une allée accessible (rampe, ascenseur) ou corrigez les attributs des allées.</p>
           </div>

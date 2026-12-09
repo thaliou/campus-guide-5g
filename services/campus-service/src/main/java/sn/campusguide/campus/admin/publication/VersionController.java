@@ -28,7 +28,8 @@ public class VersionController {
      * Ce que l'écran « Publier » affiche : {@code problemes} empêchent de publier ; {@code avertissements} sont à vérifier
      * mais n'empêchent pas la publication.
      */
-    public record EtatPublication(boolean aPublier, List<String> problemes, List<String> avertissements, List<VersionResume> versions) {}
+    public record EtatPublication(boolean aPublier, List<String> problemes, List<String> avertissements,
+                                  List<String> pointsARelier, List<VersionResume> versions) {}
 
     private final PublicationService service;
     private final BrouillonService brouillons;
@@ -43,8 +44,16 @@ public class VersionController {
         Acces.verifier(moi, siteId);
         var doc = brouillons.lire(siteId).document();
         var problemes = PublicationService.problemes(doc);
-        var avertissements = problemes.isEmpty() ? Accessibilite.avertissements(doc) : List.<String>of();
-        return new EtatPublication(service.aPublier(siteId, doc), problemes, avertissements, service.historique(siteId));
+        var avertissements = new java.util.ArrayList<String>();
+        // Un point posé sur une allée sans y être relié : souvent la cause d'un lieu inaccessible (signalé même alors)
+        var surAllees = BrouillonService.pointsSurAllees(doc);
+        surAllees.forEach((n, e) -> {
+            var nom = doc.noeuds().get(n).nom();
+            avertissements.add("Point posé sur une allée sans y être relié : %s, sur l'allée %s".formatted(nom != null ? nom + " (" + n + ")" : n, e));
+        });
+        if (problemes.isEmpty()) avertissements.addAll(Accessibilite.avertissements(doc));
+        return new EtatPublication(service.aPublier(siteId, doc), problemes, avertissements, List.copyOf(surAllees.keySet()),
+                service.historique(siteId));
     }
 
     @GetMapping("/versions/{numero}")
