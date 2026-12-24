@@ -6,7 +6,7 @@ export function AProposPage() {
     <section className="conteneur page">
       <div className="page-titre">
         <h1>À propos de nous</h1>
-        <p>Un projet né au hackathon 5G.</p>
+        <p>Un projet né au Urban Digital Services Hackathon.</p>
       </div>
       <div className="texte-long">
         <h2>Le projet</h2>
@@ -36,7 +36,7 @@ export function AProposPage() {
       </div>
       <div className="texte-long">
         <h2>L'équipe</h2>
-        <p>Huit élèves ingénieurs de quatre écoles, réunis pour le hackathon 5G.</p>
+        <p>Huit élèves ingénieurs de quatre écoles, réunis pour le Urban Digital Services Hackathon.</p>
         <div className="equipe">
           {equipe.map((m) => (
             <div className="membre" key={m.nom}>

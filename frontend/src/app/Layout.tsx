@@ -48,7 +48,7 @@ export function Layout() {
       <main><Outlet /></main>
 
       {!enEdition && (
-        <footer><div className="conteneur">Guide du campus · Hackathon 5G · Service local, sans Internet</div></footer>
+        <footer><div className="conteneur">Guide du campus · Urban Digital Services Hackathon · Service local, sans Internet</div></footer>
       )}
     </>
   )
