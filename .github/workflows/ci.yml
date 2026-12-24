@@ -46,23 +46,17 @@ jobs:
       - uses: actions/checkout@v7
 
       # Installe Java 25 (la version de <java.version> dans les pom.xml), distribution Temurin.
-      # « cache: maven » garde les dépendances téléchargées (~/.m2) d'une exécution à l'autre ;
-      # la clé du cache dépend du pom.xml du service : elle change quand ses dépendances changent.
+      # « cache: maven » garde d'une exécution à l'autre :
+      #  - les dépendances téléchargées (~/.m2/repository), avec une clé qui dépend du pom.xml du service ;
+      #  - le Maven que ./mvnw télécharge lui-même (~/.m2/wrapper/dists), dans un cache à part, avec une clé qui dépend de
+      #    maven-wrapper.properties. Sans lui, chaque job refait ce téléchargement depuis Maven Central, et un échec
+      #    réseau passager (« wget: Failed to fetch … apache-maven-3.10.2-bin.zip ») fait échouer le job avant les tests.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
           cache-dependency-path: services/${{ matrix.service }}/pom.xml
-
-      # ./mvnw télécharge d'abord Maven lui-même (dans ~/.m2/wrapper), que « cache: maven » ne garde pas.
-      # Sans ce cache, chaque job refait ce téléchargement depuis Maven Central, et un échec réseau passager
-      # (« wget: Failed to fetch … apache-maven-3.10.2-bin.zip ») fait échouer le job avant même les tests.
-      # La clé dépend de maven-wrapper.properties : elle change quand on change de version de Maven.
-      - uses: actions/cache@v6
-        with:
-          path: ~/.m2/wrapper
-          key: maven-wrapper-${{ hashFiles('services/*/.mvn/wrapper/maven-wrapper.properties') }}
 
       # Compile et lance les tests. campus-service démarre un PostgreSQL avec Testcontainers :
       # Docker est déjà installé sur les machines ubuntu-latest, rien à ajouter.
