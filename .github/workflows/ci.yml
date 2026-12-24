@@ -1,0 +1,187 @@
+# Intégration continue (GitHub Actions)
+#
+# Un « workflow » est une suite de « jobs ». Chaque job tourne sur une machine virtuelle neuve (ici Ubuntu),
+# fournie par GitHub, et se compose d'étapes (« steps ») exécutées dans l'ordre. Les jobs, eux, tournent en
+# parallèle, sauf si l'un dépend d'un autre (« needs »).
+#
+# Ce workflow vérifie, à chaque push et à chaque pull request vers main :
+#   services  : les tests Maven des trois services Java ;
+#   frontend  : lint, tests unitaires (Vitest) et construction du frontend ;
+#   e2e       : la plateforme complète (docker compose) et les tests de bout en bout (Playwright) ;
+#   secrets   : aucun secret (mot de passe, clé…) dans tout l'historique Git (gitleaks).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Droits minimaux du jeton GITHUB_TOKEN fourni automatiquement à chaque exécution : lire le dépôt suffit.
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule l'exécution précédente, devenue inutile.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  services:
+    name: services (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    # Une « matrice » lance le même job plusieurs fois, une par valeur : ici, une fois par service.
+    strategy:
+      # Si un service échoue, les autres vont quand même au bout : on voit tous les échecs d'un coup.
+      fail-fast: false
+      matrix:
+        service: [campus-service, navigation-service, gateway]
+    # Toutes les commandes « run » de ce job s'exécutent dans le dossier du service.
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      # Récupère le code du dépôt sur la machine virtuelle.
+      - uses: actions/checkout@v4
+
+      # Installe Java 25 (la version de <java.version> dans les pom.xml), distribution Temurin.
+      # « cache: maven » garde les dépendances téléchargées (~/.m2) d'une exécution à l'autre ;
+      # la clé du cache dépend du pom.xml du service : elle change quand ses dépendances changent.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+
+      # Compile et lance les tests. campus-service démarre un PostgreSQL avec Testcontainers :
+      # Docker est déjà installé sur les machines ubuntu-latest, rien à ajouter.
+      # -B (batch) : pas d'affichage interactif, des journaux plus lisibles.
+      - name: Tests Maven
+        run: ./mvnw -B test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 24 : la même version que l'image de construction de frontend/Dockerfile (node:24-alpine).
+      # « cache: npm » garde le cache de npm, avec pour clé le package-lock.json.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installe exactement les versions de package-lock.json (et échoue s'il n'est pas à jour).
+      - run: npm ci
+      - name: Lint (oxlint)
+        run: npm run lint
+      - name: Tests unitaires (Vitest)
+        run: npm test
+      # Vérification des types (tsc -b) puis construction de la version de production (vite build).
+      - name: Construction
+        run: npm run build
+
+  e2e:
+    # Ne démarre que si les deux jobs précédents ont réussi : inutile de lancer toute la plateforme sinon.
+    needs: [services, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Secrets de test, tirés au hasard à chaque exécution : ils n'existent que pendant ce job.
+      #  - « ::add-mask:: » demande à GitHub de remplacer la valeur par *** si elle apparaît dans les journaux ;
+      #  - $GITHUB_ENV est un fichier de la machine virtuelle (pas du dépôt) : ce qui y est écrit devient une variable
+      #    d'environnement pour les étapes suivantes, donc pour docker compose comme pour Playwright.
+      # docker compose transmet CAMPUS_ADMIN_* et CAMPUS_JWT_SECRET à campus-service (voir docker-compose.yml) ;
+      # les tests lisent les mêmes CAMPUS_ADMIN_IDENTIFIANT / CAMPUS_ADMIN_MOT_DE_PASSE (voir playwright.config.ts).
+      - name: Générer les secrets de test
+        run: |
+          mot_de_passe="$(openssl rand -base64 24)"
+          jwt="$(openssl rand -base64 48)"
+          echo "::add-mask::$mot_de_passe"
+          echo "::add-mask::$jwt"
+          {
+            echo "CAMPUS_ADMIN_IDENTIFIANT=admin-ci"
+            echo "CAMPUS_ADMIN_MOT_DE_PASSE=$mot_de_passe"
+            echo "CAMPUS_JWT_SECRET=$jwt"
+          } >> "$GITHUB_ENV"
+
+      # Construit les images et démarre toute la plateforme en arrière-plan (-d), sur http://localhost:8088.
+      # Pas besoin d'attendre ici : e2e/preparation.ts attend que la plateforme réponde (2 minutes au plus).
+      - name: Démarrer la plateforme
+        run: docker compose up -d --build
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        working-directory: frontend
+        run: npm ci
+
+      # Chromium et les bibliothèques système dont il a besoin (--with-deps).
+      - name: Installer Chromium pour Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # La configuration n'a que le rapporteur « list » (dans le terminal) ; on ajoute ici le rapport HTML,
+      # pour pouvoir le télécharger en cas d'échec. PLAYWRIGHT_HTML_OPEN=never : ne pas essayer de l'ouvrir.
+      - name: Tests de bout en bout (Playwright)
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright test --reporter=list,html
+
+      # Les étapes suivantes ne tournent qu'en cas d'échec (« if: failure() »).
+      # Journaux de tous les conteneurs : la première chose à lire si un service n'a pas démarré.
+      - name: Journaux de la plateforme
+        if: failure()
+        run: docker compose logs --no-color
+
+      # Rapport HTML et traces Playwright, téléchargeables depuis la page de l'exécution (rubrique « Artifacts »).
+      # Les tests se connectent avec un compte temporaire à mot de passe aléatoire : le mot de passe ci-dessus
+      # n'apparaît pas dans ces fichiers (voir le README, section « Tests »).
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth: 0 récupère tout l'historique (par défaut, seulement le dernier commit) :
+      # gitleaks peut ainsi examiner chaque commit, y compris un secret ajouté puis supprimé plus tard.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # gitleaks cherche des secrets (clés, mots de passe, jetons) dans l'historique Git.
+      # On télécharge le programme officiel (version fixée) plutôt que d'utiliser l'action gitleaks-action : sur une
+      # pull request, celle-ci n'examine que les commits de la PR, alors qu'on veut tout l'historique à chaque fois.
+      - name: Installer gitleaks
+        env:
+          VERSION: 8.30.1
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      #   git .               : examine l'historique du dépôt courant ;
+      #   --log-opts="--all"  : tous les commits de toutes les branches récupérées ;
+      #   --redact            : le journal montre où est le secret (fichier, ligne, commit), jamais sa valeur.
+      # S'il trouve un secret, gitleaks renvoie un code d'erreur et le job échoue.
+      - name: Scan gitleaks de tout l'historique
+        run: gitleaks git . --log-opts="--all" --redact --verbose --no-banner
