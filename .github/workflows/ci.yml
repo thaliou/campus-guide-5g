@@ -55,6 +55,15 @@ jobs:
           cache: maven
           cache-dependency-path: services/${{ matrix.service }}/pom.xml
 
+      # ./mvnw télécharge d'abord Maven lui-même (dans ~/.m2/wrapper), que « cache: maven » ne garde pas.
+      # Sans ce cache, chaque job refait ce téléchargement depuis Maven Central, et un échec réseau passager
+      # (« wget: Failed to fetch … apache-maven-3.10.2-bin.zip ») fait échouer le job avant même les tests.
+      # La clé dépend de maven-wrapper.properties : elle change quand on change de version de Maven.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('services/*/.mvn/wrapper/maven-wrapper.properties') }}
+
       # Compile et lance les tests. campus-service démarre un PostgreSQL avec Testcontainers :
       # Docker est déjà installé sur les machines ubuntu-latest, rien à ajouter.
       # -B (batch) : pas d'affichage interactif, des journaux plus lisibles.
