@@ -1,5 +1,7 @@
 # Guide du campus : plateforme
 
+[![CI](https://github.com/thaliou/campus-guide-5g/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thaliou/campus-guide-5g/actions/workflows/ci.yml)
+
 Ce projet est né au **Urban Digital Services Hackathon**, organisé pendant la 2e DIGITAfrica Summer School (UNESCO Campus Africa, REPFIS et ASCII) à l'EPT de Thiès, du 12 au 15 octobre 2026. L'équipe « My Way » y a remporté le **1er prix** (voir [Équipe du hackathon](#équipe-du-hackathon)). Le prototype est depuis devenu une plateforme multi-sites, qui sert aujourd'hui l'EPT et l'UAM.
 
 | Choisir sa destination | Suivre l'itinéraire | Dessiner les allées (administration) |
@@ -210,7 +212,15 @@ Pas encore dans l'outil d'administration :
 
 ## Équipe du hackathon
 
-Équipe « My Way », 1er prix du Urban Digital Services Hackathon (EPT Thiès, octobre 2026) :
+Équipe « My Way », 1er prix du Urban Digital Services Hackathon (EPT Thiès, octobre 2026) : huit élèves ingénieurs de quatre écoles.
 
-<!-- À compléter : un membre par ligne, avec son rôle s'il y a lieu -->
-- …
+| Membre | Formation | École |
+| --- | --- | --- |
+| Aliou THIAM | Élève ingénieur en 4e année, Systèmes d'Information et de Données | Polytech Diamniadio (UAM) |
+| Adama FALL | Élève ingénieur en 4e année, Systèmes d'Information et de Données | Polytech Diamniadio (UAM) |
+| Assane CISS | Élève ingénieur des travaux des Eaux et Forêts, 3e année | ISFAR (ex-ENCR) |
+| Mouhamadou Moustapha Mbacké NDIAYE | Élève ingénieur des travaux en Production végétale, 2e année | ISFAR (ex-ENCR) |
+| Ahmadou Makhtar ANE | Élève ingénieur en 2e année, Génie rural | ISFAR (ex-ENCR), Bambey |
+| Maman Mbayang NGOM | Élève ingénieur en classe préparatoire | Institut Polytechnique de Saint-Louis (IPSL) |
+| Ndeye Fatou NDOYE | Élève ingénieur en 4e année, Aérospatiale | École Polytechnique de Thiès (EPT) |
+| Ismail NIANG | Élève ingénieur en 4e année, Aérospatiale | École Polytechnique de Thiès (EPT) |
