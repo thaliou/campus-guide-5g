@@ -1,5 +1,11 @@
 # Guide du campus : plateforme
 
+Ce projet est né au **Urban Digital Services Hackathon**, organisé pendant la 2e DIGITAfrica Summer School (UNESCO Campus Africa, REPFIS et ASCII) à l'EPT de Thiès, du 12 au 15 octobre 2026. L'équipe « My Way » y a remporté le **1er prix** (voir [Équipe du hackathon](#équipe-du-hackathon)). Le prototype est depuis devenu une plateforme multi-sites, qui sert aujourd'hui l'EPT et l'UAM.
+
+| Choisir sa destination | Suivre l'itinéraire | Dessiner les allées (administration) |
+| --- | --- | --- |
+| ![Liste des destinations de l'EPT, depuis l'entrée principale](docs/captures/destination.png) | ![Itinéraire de l'entrée principale à l'Auditorium sur le plan de l'EPT](docs/captures/itineraire.png) | ![Éditeur d'allées de l'outil d'administration, sur le plan de l'EPT](docs/captures/editeur-allees.png) |
+
 Un nouvel arrivant scanne un QR code affiché sur le campus. La page sait déjà où il se trouve, **sans GPS**. Il touche sa destination et voit le plus court chemin sur le plan de l'école, avec la distance, le temps de marche, les repères et la photo du bâtiment.
 
 Vocabulaire, utilisé partout dans le code :
@@ -83,7 +89,9 @@ Pour travailler sur un service Java, lancez-le depuis l'IDE ou avec `./mvnw spri
 ```bash
 cd services/campus-service && ./mvnw test        # campus.json, outil d'administration (PostgreSQL via Testcontainers : Docker requis)
 cd services/navigation-service && ./mvnw test    # plus court chemin, distance, étapes, cache
+cd services/gateway && ./mvnw test               # démarrage de la gateway (chargement du contexte Spring)
 cd frontend && npx tsc -b && npm run lint
+cd frontend && npm test                          # tests unitaires Vitest (src/**/*.test.ts) : moteur du graphe, annuler / rétablir, itinéraire
 cd frontend && npm run test:e2e                  # bout en bout, contre « docker compose up » (voir ci-dessous)
 ```
 
@@ -97,12 +105,21 @@ Ouvrir **http://localhost:8088/#/admin**. Au premier démarrage, le compte ADMIN
 
 - **Sites** : créer un site (ADMIN), ou l'importer depuis un `campus.json`. L'EPT et l'UAM s'y trouvent déjà, avec leur version 1.
 - **Plan** : téléverser l'image du plan, puis régler l'échelle : deux clics sur le plan et la distance réelle en mètres.
-- **Lieux / Départs** : « Placer » puis cliquer sur le plan, remplir la fiche (nom, catégorie, description, horaires, photo). Un marqueur se déplace en le glissant. Sa **porte** (point gris) est rattachée automatiquement à l'allée la plus proche : l'allée est coupée à cet endroit, sans changer les distances.
-- **Publier** : on modifie toujours un **brouillon**, que les visiteurs ne voient pas. « Publier » crée une version numérotée, figée, visible aussitôt. Une ancienne version peut être restaurée (elle est republiée comme nouvelle version). La publication est refusée tant qu'un lieu est inaccessible depuis un départ.
+- **Allées** : dessiner le graphe sur lequel les itinéraires sont calculés.
+  - « Tracer une allée » : un clic par point, double-clic ou Entrée pour terminer. Un point posé à moins de 10 pixels (à l'écran) d'un point ou d'une allée existante s'y accroche ; là où le tracé croise une allée, un carrefour est créé.
+  - Jonctions : un point glissé puis lâché près d'un autre point ou d'une allée s'y accroche de la même façon. « Fusionner deux points » réunit deux points en un seul (les allées et les portes du second passent au premier).
+  - Un clic sur une allée (Maj+clic pour en sélectionner plusieurs) permet de la marquer **escalier**, **accessible en fauteuil / poussette** ou **sens unique** (avec « Inverser le sens »), de lui donner un libellé ou de la supprimer. Un point peut recevoir un nom de repère, cité dans les étapes (« Passez par : Carrefour des sports »).
+  - **Annuler / Rétablir** (Ctrl+Z / Ctrl+Y) : les modifications du graphe (allées, points, portes). L'historique repart à zéro après une modification faite ailleurs (fiche, import, restauration).
+- **Lieux / Départs** : « Placer » puis cliquer sur le plan, remplir la fiche (nom, catégorie, description, horaires, photo). Un marqueur se déplace en le glissant. Sa **porte** (point gris) est rattachée automatiquement à l'allée la plus proche : l'allée est coupée à cet endroit, sans changer les distances. « Choisir la porte » permet de la désigner à la main (un point, ou un endroit d'une allée) ; elle ne bouge plus quand on déplace le marqueur, jusqu'à « Rattacher automatiquement ».
+- **Trajet accessible** : dans le guide, l'option « Trajet accessible (fauteuil, poussette) » demande un itinéraire qui n'emprunte que les allées accessibles.
+- **Publier** : on modifie toujours un **brouillon**, que les visiteurs ne voient pas. « Publier » crée une version numérotée, figée, visible aussitôt. Une ancienne version peut être restaurée (elle est republiée comme nouvelle version). Contrôles avant publication :
+  - bloquant : le brouillon doit être un `campus.json` valide, et chaque lieu doit être accessible depuis chaque départ, en respectant les sens uniques ;
+  - avertissement : un lieu qu'on ne peut atteindre que par un escalier ou une allée non accessible en fauteuil ;
+  - avertissement : un point posé sur une allée sans y être relié ; le bouton « Relier » coupe l'allée en ce point.
 - **Utilisateurs** (ADMIN) : un ADMIN gère tout ; un EDITEUR modifie et publie les sites qui lui sont attribués.
 - **Journal** : qui a modifié quoi, quand.
 
-En phase 1, l'outil ne dessine pas encore les allées : un site neuf n'est publiable qu'à partir d'un `campus.json` qui les contient.
+Un site neuf peut donc être entièrement construit dans l'outil : plan, échelle, allées, lieux, départs, puis publication.
 
 Sécurité :
 - mots de passe hachés (BCrypt), jeton JWT de 8 h ;
@@ -183,3 +200,17 @@ Le frontend n'a rien à changer pour l'atteindre : tout passe par `/api/…`.
 ## Déploiement sur un réseau 5G
 
 Voir [deploy/5g/README.md](deploy/5g/README.md).
+
+## Prochaines étapes
+
+Pas encore dans l'outil d'administration :
+- les affiches QR des points de départ, prêtes à imprimer (pour l'instant : `tools/generer_qr.py`) ;
+- un mode test, pour vérifier un trajet A → B dans le brouillon avant de publier ;
+- l'export de la version statique hors ligne d'un site.
+
+## Équipe du hackathon
+
+Équipe « My Way », 1er prix du Urban Digital Services Hackathon (EPT Thiès, octobre 2026) :
+
+<!-- À compléter : un membre par ligne, avec son rôle s'il y a lieu -->
+- …
