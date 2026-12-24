@@ -43,17 +43,26 @@ jobs:
         working-directory: services/${{ matrix.service }}
     steps:
       # Récupère le code du dépôt sur la machine virtuelle.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Installe Java 25 (la version de <java.version> dans les pom.xml), distribution Temurin.
       # « cache: maven » garde les dépendances téléchargées (~/.m2) d'une exécution à l'autre ;
       # la clé du cache dépend du pom.xml du service : elle change quand ses dépendances changent.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
           cache-dependency-path: services/${{ matrix.service }}/pom.xml
+
+      # ./mvnw télécharge d'abord Maven lui-même (dans ~/.m2/wrapper), que « cache: maven » ne garde pas.
+      # Sans ce cache, chaque job refait ce téléchargement depuis Maven Central, et un échec réseau passager
+      # (« wget: Failed to fetch … apache-maven-3.10.2-bin.zip ») fait échouer le job avant même les tests.
+      # La clé dépend de maven-wrapper.properties : elle change quand on change de version de Maven.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('services/*/.mvn/wrapper/maven-wrapper.properties') }}
 
       # Compile et lance les tests. campus-service démarre un PostgreSQL avec Testcontainers :
       # Docker est déjà installé sur les machines ubuntu-latest, rien à ajouter.
@@ -67,11 +76,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Node 24 : la même version que l'image de construction de frontend/Dockerfile (node:24-alpine).
       # « cache: npm » garde le cache de npm, avec pour clé le package-lock.json.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -92,7 +101,7 @@ jobs:
     needs: [services, frontend]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Secrets de test, tirés au hasard à chaque exécution : ils n'existent que pendant ce job.
       #  - « ::add-mask:: » demande à GitHub de remplacer la valeur par *** si elle apparaît dans les journaux ;
@@ -117,7 +126,7 @@ jobs:
       - name: Démarrer la plateforme
         run: docker compose up -d --build
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -151,7 +160,7 @@ jobs:
       # n'apparaît pas dans ces fichiers (voir le README, section « Tests »).
       - name: Rapport Playwright
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapport-playwright
           path: |
@@ -164,7 +173,7 @@ jobs:
     steps:
       # fetch-depth: 0 récupère tout l'historique (par défaut, seulement le dernier commit) :
       # gitleaks peut ainsi examiner chaque commit, y compris un secret ajouté puis supprimé plus tard.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
